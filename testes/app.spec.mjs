@@ -135,7 +135,7 @@ test('nota editada desce para o fim (ordem por modificação)', async ({ page })
   await page.locator('#feed .card.compact', { hasText: 'Primeira' }).tap();
   await page.locator('#feed .card:not(.compact) [data-f]').first().tap();
   await page.locator('#rich').fill('Primeira nota revisada');
-  await page.locator('[data-save]').tap();
+  await page.locator('.sheet [data-x]').tap();
   await expect(page.locator('#feed .card').last()).toContainText('revisada');
   expect(erros).toEqual([]);
 });
@@ -156,7 +156,77 @@ test('lista: arrastar e setas mudam a ordem dos itens', async ({ page }) => {
   expect(await valores()).toEqual(['feijão', 'café', 'arroz']);
   await page.locator('[data-lmv="2"]').focus(); await page.keyboard.press('ArrowUp');
   expect(await valores()).toEqual(['feijão', 'arroz', 'café']);
-  await page.locator('[data-save]').tap();
+  await page.locator('.sheet [data-x]').tap();
   await expect(page.locator('#feed .card:not(.compact) .litem, #feed .card:not(.compact) [data-act="tick"]').first()).toContainText('feijão');
+  expect(erros).toEqual([]);
+});
+
+test('subtarefas: recuo ao escrever, marcar a principal e as subtarefas', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.fill('#msg', 'Aula de campo:\n- reservar ônibus\n- autorização dos pais\n  - 1º ano A\n  - 1º ano B\n- roteiro');
+  await page.click('[data-sug="ok"]');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  const card = page.locator('#feed .card:not(.compact)');
+  await expect(card.locator('.litem.sub')).toHaveCount(2);
+  await expect(card.locator('.chead')).toContainText('0 de 3');
+  await card.locator('.litem.sub').nth(0).tap();
+  await card.locator('.litem.sub').nth(1).tap();
+  await expect(card.locator('.litem').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.locator('.chead')).toContainText('1 de 3');
+  await card.locator('.litem').nth(1).tap();
+  await expect(card.locator('.litem.sub').nth(0)).toHaveAttribute('aria-pressed', 'false');
+  expect(erros).toEqual([]);
+});
+
+test('subtarefas no editor: recuar e arrastar leva as subtarefas junto', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Feira:\n- arroz\n- feijão\n- café');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  await page.locator('[data-lind="1"]').tap();
+  await expect(page.locator('.erow.sub')).toHaveCount(1);
+  await page.locator('[data-lmv="0"]').focus(); await page.keyboard.press('ArrowDown');
+  const valores = await page.locator('.sheet [data-lt]').evaluateAll(els => els.map(e => e.value));
+  expect(valores).toEqual(['café', 'arroz', 'feijão']);
+  await expect(page.locator('.erow').nth(2)).toHaveClass(/sub/);
+  expect(erros).toEqual([]);
+});
+
+test('editor salva sozinho, com desfazer e refazer', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'pagar luz 120 dia 28');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="valor"]').tap();
+  await expect(page.locator('[data-save]')).toHaveCount(0);
+  await page.fill('.sheet [data-k="valor"]', '135,50');
+  await expect(page.locator('#saveStat')).toHaveText('Salvo automaticamente', { timeout: 4000 });
+  await expect(page.locator('#feed .card').first()).toContainText('135,50');
+  await page.locator('[data-undo]').tap();
+  await expect(page.locator('.sheet [data-k="valor"]')).toHaveValue('120,00');
+  await expect(page.locator('#feed .card').first()).toContainText('120,00');
+  await page.locator('[data-redo]').tap();
+  await expect(page.locator('.sheet [data-k="valor"]')).toHaveValue('135,50');
+  await page.locator('.sheet [data-x]').tap();
+  await expect(page.locator('#feed .card').first()).toContainText('135,50');
+  expect(erros).toEqual([]);
+});
+
+test('nota nova vazia não é criada ao fechar', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.locator('#tabCal').tap();
+  await page.locator('[data-calnovo]').tap();
+  await expect(page.locator('.sheet')).toBeVisible();
+  await page.locator('.sheet [data-x]').tap();
+  await page.locator('#tabNotas').tap();
+  await expect(page.locator('#feed .card')).toHaveCount(0);
+  await page.locator('#tabCal').tap();
+  await page.locator('[data-calnovo]').tap();
+  await page.fill('.sheet [data-k="titulo"]', 'Conselho de classe');
+  await page.locator('.sheet [data-x]').tap();
+  await page.locator('#tabNotas').tap();
+  await expect(page.locator('#feed .card')).toHaveCount(1);
   expect(erros).toEqual([]);
 });
