@@ -124,3 +124,39 @@ test('abas cabem e alternam', async ({ page }) => {
   expect(sobra).toBe(false);
   expect(erros).toEqual([]);
 });
+
+test('nota editada desce para o fim (ordem por modificação)', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Primeira nota', false);
+  await anotar(page, 'Segunda nota', false);
+  await esperarAnimacoes(page);
+  const textos = () => page.locator('#feed .card .cttl').allInnerTexts();
+  expect((await textos()).slice(-1)[0]).toContain('Segunda');
+  await page.locator('#feed .card.compact', { hasText: 'Primeira' }).tap();
+  await page.locator('#feed .card:not(.compact) [data-f]').first().tap();
+  await page.locator('#rich').fill('Primeira nota revisada');
+  await page.locator('[data-save]').tap();
+  await expect(page.locator('#feed .card').last()).toContainText('revisada');
+  expect(erros).toEqual([]);
+});
+
+test('lista: arrastar e setas mudam a ordem dos itens', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Feira:\n- arroz\n- feijão\n- café');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  const valores = () => page.locator('.sheet [data-lt]').evaluateAll(els => els.map(e => e.value));
+  expect(await valores()).toEqual(['arroz', 'feijão', 'café']);
+  await page.waitForTimeout(500);
+  const h = page.locator('[data-lmv="0"]'); const b = await h.boundingBox();
+  const step = (await page.locator('.erow').nth(1).boundingBox()).y - (await page.locator('.erow').nth(0).boundingBox()).y;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + step * 2, { steps: 8 }); await page.mouse.up();
+  expect(await valores()).toEqual(['feijão', 'café', 'arroz']);
+  await page.locator('[data-lmv="2"]').focus(); await page.keyboard.press('ArrowUp');
+  expect(await valores()).toEqual(['feijão', 'arroz', 'café']);
+  await page.locator('[data-save]').tap();
+  await expect(page.locator('#feed .card:not(.compact) .litem, #feed .card:not(.compact) [data-act="tick"]').first()).toContainText('feijão');
+  expect(erros).toEqual([]);
+});
