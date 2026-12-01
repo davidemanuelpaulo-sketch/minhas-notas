@@ -24,7 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Instalar navegador de testes (tenta até 3 vezes)
+        run: for i in 1 2 3; do npx playwright install --with-deps chromium && exit 0; echo "tentativa $i falhou"; sleep 30; done; exit 1
       - run: npx playwright test
         env:
           CI: 'true'
