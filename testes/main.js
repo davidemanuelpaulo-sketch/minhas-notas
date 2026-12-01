@@ -1,7 +1,4 @@
 import '@fontsource-variable/inter';
-import '@fontsource-variable/fraunces';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/600.css';
 import '/src/style.css';
 import { makeCloud } from '/src/cloud.js';
 import { setupNative } from '/src/native.js';

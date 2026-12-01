@@ -20,6 +20,7 @@ test('despesa: detecção, pagar e carimbo', async ({ page }) => {
   await expect(page.locator('#suggest')).toContainText('Despesa');
   await page.click('[data-sug="ok"]');
   await esperarAnimacoes(page);
+  await expect(page.locator('#feed .card.compact').first()).toContainText('Pagar Seu Zé');
   await page.locator('#feed .card.compact .qbtn').first().tap();
   await page.locator('#feed .card.compact').first().tap();
   await expect(page.locator('#feed .card:not(.compact)')).toContainText(/Pago|PAGO/);
