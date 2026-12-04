@@ -231,3 +231,53 @@ test('nota nova vazia não é criada ao fechar', async ({ page }) => {
   await expect(page.locator('#feed .card')).toHaveCount(1);
   expect(erros).toEqual([]);
 });
+
+test('gravar: pausar, digitar junto e concluir', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.locator('#bSend').tap();
+  await expect(page.locator('#recbar')).toBeVisible();
+  await page.locator('#recPause').tap();
+  await expect(page.locator('#recEst')).toHaveText('Pausado');
+  await page.locator('#recPause').tap();
+  await expect(page.locator('#recEst')).toHaveText('Gravando…');
+  await page.fill('#msg', 'Reunião com a coordenação');
+  await expect(page.locator('#suggest')).toBeHidden();
+  await page.locator('#bSend').tap();
+  await expect(page.locator('#recbar')).toHaveCount(0);
+  await expect(page.locator('#feed .card').last()).toContainText('Reunião com a coordenação');
+  await expect(page.locator('#msg')).toHaveValue('');
+  expect(erros).toEqual([]);
+});
+
+test('compromisso com término: detecção, card e calendário', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.fill('#msg', 'reunião pedagógica sexta das 14h às 17h');
+  await expect(page.locator('#suggest')).toContainText('14:00 às 17:00');
+  await page.click('[data-sug="ok"]');
+  await esperarAnimacoes(page);
+  await expect(page.locator('#feed .card').last()).toContainText('14:00–17:00');
+  await page.fill('#msg', 'congresso de geografia de 15 a 17/12');
+  await expect(page.locator('#suggest')).toContainText('De ');
+  await page.click('[data-sug="ok"]');
+  await page.locator('#tabCal').tap();
+  const ano = await page.evaluate(() => { const t = new Date(); const z = new Date(t.getFullYear(), 11, 17); return z < new Date(t.getFullYear(), t.getMonth(), t.getDate()) ? t.getFullYear() + 1 : t.getFullYear(); });
+  if (await page.locator(`[data-cald="${ano}-12-16"]`).count() === 0) await page.locator('[data-calm="1"]').tap();
+  await page.locator(`[data-cald="${ano}-12-16"]`).tap();
+  await expect(page.locator('.calday')).toContainText('Congresso');
+  expect(erros).toEqual([]);
+});
+
+test('editor: término antes do início não é salvo', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'reunião de pais sexta 19h');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  await page.fill('.sheet [data-k="fimHora"]', '18:00');
+  await expect(page.locator('#saveStat')).toContainText('término está antes do início', { timeout: 4000 });
+  await page.fill('.sheet [data-k="fimHora"]', '21:00');
+  await expect(page.locator('#saveStat')).toHaveText('Salvo automaticamente', { timeout: 4000 });
+  await page.locator('.sheet [data-x]').tap();
+  await expect(page.locator('#feed .card').last()).toContainText('19:00–21:00');
+  expect(erros).toEqual([]);
+});

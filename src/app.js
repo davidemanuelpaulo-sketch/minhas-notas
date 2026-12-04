@@ -37,6 +37,7 @@ const P = {
   x:'<path d="M18 6L6 18M6 6l12 12"/>',
   mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>',
   stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  pause:'<rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/>',
   back:'<path d="M15 18l-6-6 6-6"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   sair:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
@@ -93,7 +94,7 @@ const T = {
   audio:{fam:'reg', label:'Áudio', file:'audio/*', fields:[['legenda','Descrição','text']]},
   documento:{fam:'reg', label:'Documento', file:'*', fields:[['nome','Nome do arquivo','text'],['legenda','Observação','text']]},
   link:{fam:'reg', label:'Link', fields:[['url','Endereço (URL)','url'],['titulo','Título','text']]},
-  agenda:{fam:'tempo', label:'Agenda', fields:[['titulo','O quê','text'],['data','Data','date',d=>!etapasOf(d).length],['hora','Hora (opcional)','time',d=>!etapasOf(d).length],['local','Onde (opcional)','text'],['aviso','Aviso','select'],['repetir','Repetir','select'],['obs','Observação','text']]},
+  agenda:{fam:'tempo', label:'Agenda', fields:[['titulo','O quê','text'],['data','Data','date',d=>!etapasOf(d).length],['hora','Hora (opcional)','time',d=>!etapasOf(d).length],['fimData','Até (data)','date',d=>!etapasOf(d).length],['fimHora','Até (hora)','time',d=>!etapasOf(d).length],['local','Onde (opcional)','text'],['aviso','Aviso','select'],['repetir','Repetir','select'],['obs','Observação','text']]},
   despesa:{fam:'din', label:'Despesa', fields:[['situacao','Situação','seg'],['descricao','Descrição','text'],['valor','Valor (R$)','money'],['categoria','Categoria','select'],['para','Para quem / onde','text'],['vencimento','Vencimento','date', d=>d.situacao!=='pago' || d.vencimento],['pagoEm','Pago em','date', d=>d.situacao==='pago'],['forma','Forma de pagamento','select'],['repetir','Repetir','select']]},
   contato:{fam:'pes', label:'Contato', fields:[['nome','Nome','text'],['telefone','Telefone','tel'],['email','E-mail','email'],['obs','Observação','text']]},
   local:{fam:'pes', label:'Local', fields:[['nome','Nome do lugar','text'],['endereco','Endereço','text']]},
@@ -232,7 +233,14 @@ function etAt(e){ const b=parseIso(e.data); if(!b) return null; if(e.hora){ cons
 function sortEtapas(a){ return a.slice().sort((x,y)=>String(x.data||'').localeCompare(String(y.data||'')) || String(x.hora||'99').localeCompare(String(y.hora||'99'))); }
 function addDays(iso, n){ const b=parseIso(iso); if(!b) return iso; b.setDate(b.getDate()+n); return isoOf(b); }
 function daysBetween(a, b){ const x=parseIso(a), y=parseIso(b); if(!x||!y) return 0; return Math.round((y-x)/864e5); }
-function fimAgenda(d){ const L=sortEtapas(etapasOf(d)); return L.length ? (L[L.length-1].data||d.data) : d.data; }
+function fimAgenda(d){ const L=sortEtapas(etapasOf(d)); return L.length ? (L[L.length-1].data||d.data) : (d.fimData||d.data); }
+function temFim(d){ return !etapasOf(d).length && !!(d.fimData||d.fimHora); }
+function inicioDe(d){ const b=parseIso(d.data); if(!b) return null; if(d.hora){ const q=d.hora.split(':').map(Number); b.setHours(q[0]||0,q[1]||0); } return b; }
+function fimDe(d){ if(!temFim(d)) return null; const b=parseIso(d.fimData||d.data); if(!b) return null; const h=d.fimHora||'23:59'; const q=h.split(':').map(Number); b.setHours(q[0]||0,q[1]||0); return b; }
+function periodoTxt(d, curto){ const dm=x=>{ const q=parseIso(x); return q?(curto?'':WD[q.getDay()]+', ')+pad(q.getDate())+'/'+pad(q.getMonth()+1):''; };
+  if(!temFim(d)) return null;
+  if(!d.fimData || d.fimData===d.data) return (curto?'':(parseIso(d.data)?WD[parseIso(d.data).getDay()]+' · ':''))+(d.hora||'')+(d.fimHora?(d.hora?'–':'até ')+d.fimHora:'');
+  return dm(d.data)+(d.hora?' '+d.hora:'')+' → '+dm(d.fimData)+(d.fimHora?' '+d.fimHora:''); }
 function etLabelCurta(e){ const dt=parseIso(e.data); const t=today(); const dd=dt&&dt.getTime()===t.getTime()?'hoje':dt?pad(dt.getDate())+'/'+pad(dt.getMonth()+1):''; return [dd, e.hora].filter(Boolean).join(' '); }
 /* situação do cronograma agora: etapa em andamento, próxima, quantas já foram */
 function cronoState(d){
@@ -249,7 +257,7 @@ function cronoState(d){
 }
 function agendaQuando(d){
   const dt=parseIso(d.data); const L=sortEtapas(etapasOf(d));
-  if(!L.length) return [dt?WD[dt.getDay()]:'', d.hora||'', d.local||''].filter(Boolean).join(' · ');
+  if(!L.length){ const pt=periodoTxt(d); if(pt) return [pt, d.local||''].filter(Boolean).join(' · '); return [dt?WD[dt.getDay()]:'', d.hora||'', d.local||''].filter(Boolean).join(' · '); }
   const a=L[0], z=L[L.length-1]; const dm=x=>{ const q=parseIso(x); return q?pad(q.getDate())+'/'+pad(q.getMonth()+1):''; };
   let per; if(a.data===z.data){ const q=parseIso(a.data); per=[q?WD[q.getDay()]:'', a.hora&&z.hora&&a.hora!==z.hora?a.hora+' às '+z.hora:a.hora].filter(Boolean).join(' · '); }
   else per=dm(a.data)+' a '+dm(z.data);
@@ -274,7 +282,9 @@ function cronoTexto(d, whats){
 }
 /* pontos no tempo de um compromisso (ele próprio ou cada etapa) */
 function agendaPontos(i){ const d=i.dados||{}; const L=sortEtapas(etapasOf(d));
-  if(!L.length) return [{ds:d.data, hr:d.hora||'', titulo:d.titulo||'Compromisso', sub:''}];
+  if(!L.length){ const tit=d.titulo||'Compromisso';
+    if(d.fimData && d.fimData>d.data){ const out=[{ds:d.data, hr:d.hora||'', fim:d.hora?'23:59':'', titulo:tit, sub:''}]; let x=addDays(d.data,1), g=0; while(x<=d.fimData && g++<60){ const ult=x===d.fimData; out.push({ds:x, hr:ult&&d.fimHora?'00:00':'', fim:ult&&d.fimHora?d.fimHora:'', titulo:tit, sub:'continua'+(ult&&d.fimHora?' até '+d.fimHora:ult?' (último dia)':'')}); x=addDays(x,1); } return out; }
+    return [{ds:d.data, hr:d.hora||'', fim:d.fimHora||'', titulo:tit, sub:''}]; }
   return L.map((e,k)=>({ds:e.data, hr:e.hora||'', titulo:e.titulo||('Etapa '+(k+1)), sub:(d.titulo||'Compromisso')+' · etapa '+(k+1)+' de '+L.length, feito:e.feito, fim:e.fim||''})); }
 /* mensagem com várias linhas de horário/data vira compromisso com cronograma */
 function detectCrono(lines){
@@ -308,7 +318,7 @@ function detectar(raw){
   let m;
   if((m=txt.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/i))){ const url=safeUrl(m[1]); const titulo=limpar(txt,[m[1]]); return {tipo:'link', dados:{url, titulo}, label:'Link', pills:[url.replace(/^https?:\/\//,'').slice(0,40)]}; }
   const verbo=low.match(/\b(pagar|pague|devo|devendo|boleto|conta de|fatura|paguei|pago|gastei|comprei|compra de|comprar)\b/);
-  const dt=parseData(txt);
+  let dt=parseData(txt);
   const semData=dt? txt.replace(new RegExp(dt.raw.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&'),'i'),' ') : txt;
   const mm=semData.match(/R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto)\b/i)
           || (verbo ? semData.match(/(?:^|\s)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?=\s|$|[,.;])/) : null);
@@ -340,15 +350,23 @@ function detectar(raw){
     const pills=[]; if(hasPh) pills.push('Tel.: '+ph[0].trim()); if(em) pills.push('E-mail: '+em[0]); if(nome) pills.push('Nome: '+nome);
     return {tipo:'contato', dados:{nome:nome||'', telefone:hasPh?ph[0].trim():'', email:em?em[0]:'', obs:''}, label:'Contato', pills};
   }
-  const hr=parseHora(dt?semData:txt);
+  let faixa=null, faixaD=null;
+  { const m=txt.match(/(?:^|\s)(?:das?\s+)?(\d{1,2})(?:[:h](\d{2}))?\s*h?\s*(?:às|as|até|ate|-|–)\s*(\d{1,2})(?:[:h](\d{2}))?\s*h(?:oras?)?\b/i);
+    if(m && +m[1]<24 && +m[3]<24) faixa={raw:m[0].trim(), ini:pad(+m[1])+':'+(m[2]||'00'), fim:pad(+m[3])+':'+(m[4]||'00')}; }
+  { const m=txt.match(/(?:^|\s)(?:de\s+|do\s+dia\s+|dia\s+)?(\d{1,2})\s*(?:a|até|ate|-|–)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/i);
+    if(m){ const y0=m[4]?(+m[4]<100?2000+ +m[4]:+m[4]):today().getFullYear(); const a=new Date(y0,+m[3]-1,+m[1]), z=new Date(y0,+m[3]-1,+m[2]); if(!m[4] && z<today()){ a.setFullYear(y0+1); z.setFullYear(y0+1); } if(z>=a && a.getMonth()===+m[3]-1) faixaD={raw:m[0].trim(), ini:isoOf(a), fim:isoOf(z)}; } }
+  const hr=faixa?{hora:faixa.ini, raw:faixa.raw}:parseHora(dt?semData:txt);
+  if(faixaD) dt={iso:faixaD.ini, raw:faixaD.raw};
   const kw=/\b(reuni|aula|consulta|anivers|prova|festa|evento|encontro|viagem|m[ée]dico|dentista|entrega|culto|missa|jogo|apresenta|palestra|curso|lembr|exame|formatura|casamento|planejamento)/.test(low);
   if(dt && !hr && !kw && /hoje|amanh/.test(dt.raw)) return null;
   if(dt || hr){
     const lembr=/\blembr(ar|ete|e)\b/.test(low);
-    const raws=[dt&&dt.raw, hr&&hr.raw];
+    const raws=[dt&&dt.raw, hr&&hr.raw, faixaD&&faixaD.raw];
     const titulo=limpar(txt, raws, lembr?/\b(me\s+)?lembr(ar|ete|e)(\s+de)?\b/i:null);
-    const pills=[]; if(dt) pills.push('Data: '+fmtData(dt.iso)); if(hr) pills.push('Hora: '+hr.hora); if(lembr) pills.push('Aviso: na hora');
-    return {tipo:'agenda', dados:{titulo:titulo||(lembr?'Lembrete':'Compromisso'), data:dt?dt.iso:isoOf(today()), hora:hr?hr.hora:'', local:'', aviso:lembr?'hora':'', obs:''}, label:'Agenda', pills};
+    const pills=[]; if(faixaD) pills.push('De '+fmtData(faixaD.ini)+' a '+fmtData(faixaD.fim)); else if(dt) pills.push('Data: '+fmtData(dt.iso)); if(faixa) pills.push(faixa.ini+' às '+faixa.fim); else if(hr) pills.push('Hora: '+hr.hora); if(lembr) pills.push('Aviso: na hora');
+    const dd={titulo:titulo||(lembr?'Lembrete':'Compromisso'), data:dt?dt.iso:isoOf(today()), hora:hr?hr.hora:'', local:'', aviso:lembr?'hora':'', obs:''};
+    if(faixa) dd.fimHora=faixa.fim; if(faixaD && faixaD.fim!==faixaD.ini) dd.fimData=faixaD.fim;
+    return {tipo:'agenda', dados:dd, label:'Agenda', pills};
   }
   return null;
 }
@@ -598,7 +616,9 @@ function summary(it){
     case 'audio': t=d.legenda||'Áudio'; sub='Toque para ouvir'; break;
     case 'documento': t=d.nome||'Documento'; sub=[d.tamanhoArq,d.legenda].filter(Boolean).join(' · '); break;
     case 'link': { const u=safeUrl(d.url); t=d.titulo||u.replace(/^https?:\/\//,'')||'Link'; sub=u?u.replace(/^https?:\/\//,'').split('/')[0]:''; break; }
-    case 'agenda': { t=d.titulo||'Compromisso'; const dt=parseIso(d.data); if(etapasOf(d).length){ sub=cronoResumo(d); } else { sub=[dt?fmtData(d.data):'', d.hora, d.local].filter(Boolean).join(' · '); if(dt&&dt<today()) sub+=' · já passou'; } if(d.repetir) sub='↻ '+sub; break; }
+    case 'agenda': { t=d.titulo||'Compromisso'; const dt=parseIso(d.data); if(etapasOf(d).length){ sub=cronoResumo(d); } else { const pt=periodoTxt(d, true); const ini=inicioDe(d), fim=fimDe(d), agora=new Date();
+      if(ini && fim && ini<=agora && agora<fim) sub='Agora · até '+(d.fimData&&d.fimData!==isoOf(today())?fmtData(d.fimData)+' ':'')+(d.fimHora||'');
+      else { sub=[dt?fmtData(d.data):'', pt||d.hora, d.local].filter(Boolean).join(' · '); const fd=parseIso(fimAgenda(d)); if(fd&&fd<today()) sub+=' · já passou'; } } if(d.repetir) sub='↻ '+sub; break; }
     case 'despesa': { t=desTit(d); right='<span class="cval">'+esc(fmtMoney(d.valor))+'</span>'; const pago=d.situacao==='pago'; const v=parseIso(d.vencimento); const dm=x=>{ const q=parseIso(x); return q?pad(q.getDate())+'/'+pad(q.getMonth()+1):''; }; sub=pago?('Pago'+(d.pagoEm?' em '+dm(d.pagoEm):'')):(v?(v<today()?'Vencida ':'Vence ')+dm(d.vencimento):'A pagar'); if(d.para) sub+=' · '+d.para; if(d.repetir) sub='↻ '+sub; break; }
     case 'contato': t=d.nome||d.email||d.telefone||'Contato'; sub=[d.nome?d.telefone:'', d.nome||d.telefone?d.email:''].filter(Boolean).join(' · '); break;
     case 'local': t=d.nome||'Local'; sub=d.endereco||''; break;
@@ -667,7 +687,7 @@ function renderViews(){
 let sug=null;
 let msg=document.getElementById('msg');
 function autosize(){ msg.style.height='auto'; msg.style.height=Math.min(140,msg.scrollHeight)+'px'; }
-function updateSuggest(){
+function updateSuggest(){ if(rec){ const sg=document.getElementById('suggest'); if(sg) sg.hidden=true; return; }
   sug=detectar(msg.value); const el=document.getElementById('suggest');
   if(!sug){ el.innerHTML=''; return; }
   const fake={tipo:sug.tipo, dados:sug.dados}; const fk=famKey(fake); const color=famColor(fake);
@@ -686,23 +706,41 @@ function send(asText){
 msg.addEventListener('input', ()=>{ autosize(); updateSuggest(); updateSendBtn(); });
 msg.addEventListener('keydown', composerKey);
 function isDesk(){ return !!(window.matchMedia && window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches); }
-function composerKey(e){ if(e.key!=='Enter' || e.isComposing) return; if(e.ctrlKey||e.metaKey||(isDesk() && !e.shiftKey)){ e.preventDefault(); send(true); } }
-document.getElementById('bSend').addEventListener('click', ()=>{ if(!msg.value.trim() && recAvailable()) startRec(); else send(true); });
+function composerKey(e){ if(e.key!=='Enter' || e.isComposing) return; if(rec){ if(e.ctrlKey||e.metaKey||(isDesk() && !e.shiftKey)){ e.preventDefault(); concluirRec(); } return; } if(e.ctrlKey||e.metaKey||(isDesk() && !e.shiftKey)){ e.preventDefault(); send(true); } }
+document.getElementById('bSend').addEventListener('click', ()=>{ if(rec){ concluirRec(); return; } if(!msg.value.trim() && recAvailable()) startRec(); else send(true); });
 function recAvailable(){ return !!(window.__recorder && window.__recorder.available); }
-function updateSendBtn(){ const b=document.getElementById('bSend'); const mic=!msg.value.trim() && recAvailable(); const want=mic?'mic':'send'; if(b.dataset.mode===want) return; b.dataset.mode=want; b.innerHTML=svg(want, mic?20:19); b.setAttribute('aria-label', mic?'Gravar áudio':'Enviar nota'); }
+function updateSendBtn(){ const b=document.getElementById('bSend'); if(rec){ if(b.dataset.mode==='stop') return; b.dataset.mode='stop'; b.innerHTML=svg('stop',18); b.setAttribute('aria-label','Concluir e salvar o áudio'); return; } const mic=!msg.value.trim() && recAvailable(); const want=mic?'mic':'send'; if(b.dataset.mode===want) return; b.dataset.mode=want; b.innerHTML=svg(want, mic?20:19); b.setAttribute('aria-label', mic?'Gravar áudio':'Enviar nota'); }
 /* ---------- gravação de áudio ---------- */
 let rec=null;
+function recSeg(){ if(!rec) return 0; return Math.floor((rec.acum + (rec.pausado?0:Date.now()-rec.t0))/1000); }
+function recPinta(){ if(!rec) return; const sg=recSeg(); const t=document.getElementById('recTime'); if(t) t.textContent=Math.floor(sg/60)+':'+pad(sg%60);
+  const st=document.getElementById('recEst'); if(st) st.textContent=rec.pausado?'Pausado':'Gravando…';
+  const bar=document.getElementById('recbar'); if(bar) bar.classList.toggle('pausado', rec.pausado);
+  const pb=document.getElementById('recPause'); if(pb){ pb.innerHTML=svg(rec.pausado?'mic':'pause',18)+'<span>'+(rec.pausado?'Continuar':'Pausar')+'</span>'; pb.setAttribute('aria-label', rec.pausado?'Continuar a gravação':'Pausar a gravação'); } }
 async function startRec(){
   if(rec) return;
   try{ await window.__recorder.start(); }catch(e){ toast(e&&e.message==='permissao'?'Permita o uso do microfone para gravar.':'Não foi possível começar a gravar.'); return; }
-  rec={t0:Date.now(), timer:null};
-  const c=document.getElementById('composer'); c.dataset.prev='1';
-  c.innerHTML='<button class="round" id="recCancel" type="button" aria-label="Cancelar gravação">'+svg('trash',19)+'</button><div class="recbar" role="status"><span class="recdot"></span><span id="recTime">0:00</span><span class="muted" style="margin-left:6px">Gravando…</span></div><button class="round dark" id="recStop" type="button" aria-label="Parar e salvar áudio">'+svg('send',19)+'</button>';
-  rec.timer=setInterval(()=>{ const s=Math.floor((Date.now()-rec.t0)/1000); const el=document.getElementById('recTime'); if(el) el.textContent=Math.floor(s/60)+':'+pad(s%60); },500);
+  rec={t0:Date.now(), acum:0, pausado:false, timer:null};
+  const bar=document.createElement('div'); bar.id='recbar'; bar.className='recstrip'; bar.setAttribute('role','group'); bar.setAttribute('aria-label','Gravação de áudio');
+  bar.innerHTML='<span class="recdot" aria-hidden="true"></span><span id="recTime" class="rectime">0:00</span><span id="recEst" class="muted" role="status">Gravando…</span><span style="flex:1"></span>'
+    +(window.__recorder.pause?'<button type="button" class="btn recbtn" id="recPause"></button>':'')
+    +'<button type="button" class="btn recbtn" id="recCancel" aria-label="Descartar gravação">'+svg('x',18)+'<span>Descartar</span></button>';
+  const comp=document.getElementById('composer'); comp.parentNode.insertBefore(bar, comp); comp.classList.add('gravando');
+  msg.dataset.ph=msg.placeholder; msg.placeholder='Escreva enquanto grava (vira a legenda do áudio)…'; updateSuggest();
+  updateSendBtn(); recPinta(); rec.timer=setInterval(recPinta, 500);
+  const pb=document.getElementById('recPause');
+  if(pb) pb.onclick=async()=>{ if(!rec) return; try{ if(rec.pausado){ await window.__recorder.resume(); rec.t0=Date.now(); rec.pausado=false; } else { await window.__recorder.pause(); rec.acum+=Date.now()-rec.t0; rec.pausado=true; } }catch(e){ toast('Não foi possível '+(rec.pausado?'continuar':'pausar')+' a gravação.'); } recPinta(); buzz(8); };
   document.getElementById('recCancel').onclick=async()=>{ try{ await window.__recorder.cancel(); }catch(e){} endRec(); toast('Gravação descartada.'); };
-  document.getElementById('recStop').onclick=async()=>{ const dur=Math.round((Date.now()-rec.t0)/1000); let file=null; try{ file=await window.__recorder.stop(); }catch(e){} endRec(); if(!file){ toast('Não foi possível salvar a gravação.'); return; } const up=await upload(file); if(!up) return; put(newItem('audio',{asset:up.id, legenda:'Gravação de '+Math.floor(dur/60)+':'+pad(dur%60)})); scheduleRender(true); };
 }
-function endRec(){ if(!rec) return; clearInterval(rec.timer); rec=null; restoreComposer(); }
+async function concluirRec(){
+  if(!rec) return; const dur=recSeg(); const texto=msg.value.trim(); let file=null;
+  try{ if(rec.pausado && window.__recorder.resume){ try{ await window.__recorder.resume(); }catch(e){} } file=await window.__recorder.stop(); }catch(e){}
+  endRec(); if(!file){ toast('Não foi possível salvar a gravação.'); if(texto){ msg.value=texto; } return; }
+  msg.value=''; autosize(); updateSendBtn();
+  const up=await upload(file); if(!up){ if(texto) msg.value=texto; return; }
+  put(newItem('audio',{asset:up.id, legenda:texto||('Gravação de '+Math.floor(dur/60)+':'+pad(dur%60)), duracao:dur})); scheduleRender(true);
+}
+function endRec(){ if(!rec) return; clearInterval(rec.timer); rec=null; const bar=document.getElementById('recbar'); if(bar) bar.remove(); const comp=document.getElementById('composer'); comp.classList.remove('gravando'); msg.placeholder=msg.dataset.ph||'Escreva ou cole uma nota…'; updateSendBtn(); }
 const composerHTML=document.getElementById('composer').innerHTML;
 function restoreComposer(){ const c=document.getElementById('composer'); c.innerHTML=composerHTML; rebindComposer(); }
 document.getElementById('suggest').addEventListener('click', e=>{
@@ -777,7 +815,7 @@ function openTypes(){
 
 /* editor */
 let edit=null, savedEdit=null, tagForm=null;
-const ESSENTIAL={texto:['titulo'], despesa:['situacao','descricao','valor','vencimento','pagoEm'], agenda:['titulo','data','hora'], contato:['nome','telefone','email'], lista:['titulo']};
+const ESSENTIAL={texto:['titulo'], despesa:['situacao','descricao','valor','vencimento','pagoEm'], agenda:['titulo','data','hora','fimData','fimHora'], contato:['nome','telefone','email'], lista:['titulo']};
 function isEssential(tipo,k){ const e=ESSENTIAL[tipo]; return !e || e.indexOf(k)>=0; }
 function openEditor(id, tipo, dados, orig, focusKey){
   if(id){ const it=S.items.get(id); if(!it||!T[it.tipo]) return; edit={id, tipo:it.tipo, dados:withDefaults(it.tipo, clone(it.dados)), orig:null, tags:(it.tags||[]).slice()}; }
@@ -796,6 +834,11 @@ function focusField(k){
   else if(k==='etapas'){ el=sh.querySelector('#f_etapas'); const f=sh.querySelector('[data-et]'); if(f) try{ f.focus({preventScroll:true}); }catch(e){} }
   else { el=sh.querySelector('[data-k="'+k+'"]') || sh.querySelector('[data-seg="'+k+'"][aria-pressed="true"]') || sh.querySelector('[data-seg="'+k+'"]'); if(el){ try{ el.focus({preventScroll:true}); }catch(e){} } }
   if(el) try{ el.scrollIntoView({block:'center'}); }catch(e){}
+}
+function quandoHtml(d){
+  const inp=(k,type,label)=>'<input id="f_'+k+'" type="'+type+'" data-k="'+k+'" data-kind="'+type+'" aria-label="'+label+'" value="'+esc(d[k]||'')+'">';
+  return '<div class="field"><span class="flabel">Quando</span><div class="par">'+inp('data','date','Data de início')+inp('hora','time','Hora de início (opcional)')+'</div></div>'
+   +'<div class="field"><span class="flabel">Até <span class="muted" style="font-weight:400">(opcional)</span></span><div class="par">'+inp('fimData','date','Data de término (deixe vazio se for no mesmo dia)')+inp('fimHora','time','Hora de término')+'</div></div>';
 }
 function fieldHtml(f, val){
   const k=f[0], label=f[1], kind=f[2]; const idf='f_'+k;
@@ -830,7 +873,10 @@ function drawEditor(keep){
     if(a && e.tipo==='audio') h+='<audio controls preload="none" src="'+esc(blobUrl(a))+'"></audio>';
     h+='<div class="field"><label for="f_file">'+(a?'Trocar arquivo':'Arquivo')+'</label><input id="f_file" type="file" accept="'+(def.file==='*'?'':def.file)+'" style="padding-top:11px"></div>';
   }
-  def.fields.forEach(f=>{ if(f[3] && !f[3](e.dados)) return; const fh=fieldHtml(f, e.dados[f[0]]); if(isEssential(e.tipo,f[0])) h+=fh; else more+=fh; });
+  def.fields.forEach(f=>{ if(f[3] && !f[3](e.dados)) return;
+    if(e.tipo==='agenda' && ['hora','fimData','fimHora'].includes(f[0])) return;
+    if(e.tipo==='agenda' && f[0]==='data'){ h+=quandoHtml(e.dados); return; }
+    const fh=fieldHtml(f, e.dados[f[0]]); if(isEssential(e.tipo,f[0])) h+=fh; else more+=fh; });
   if(def.rich) h+=richHtml(e.dados.html);
   if(e.tipo==='agenda') h+=cronoEditor(e.dados);
   if(def.list){
@@ -943,6 +989,7 @@ function makeNext(it){
   if(it.tipo==='agenda'){ let guard=0; while(nx && parseIso(nx)<today() && guard++<500) nx=nextDate(nx, d.repetir, dia); }
   if(!nx) return null;
   const nd=clone(d); nd[key]=nx; nd.diaRep=dia;
+  if(it.tipo==='agenda' && d.fimData){ nd.fimData=addDays(d.fimData, daysBetween(base, nx)); }
   if(it.tipo==='agenda' && etapasOf(d).length){ const delta=daysBetween(base, nx); nd.etapas=etapasOf(d).map(x=>Object.assign({}, x, {id:uid(), data:addDays(x.data, delta), feito:false})); } if(it.tipo==='despesa'){ nd.situacao='apagar'; delete nd.pagoEm; }
   const n=newItem(it.tipo, nd); n.tags=(it.tags||[]).slice(); n.hist=[{em:Date.now(), txt:'Criado pela repetição ('+repLabel(d.repetir)+')'}];
   return n;
@@ -976,7 +1023,7 @@ function trashItem(id){
 function togglePin(id){ const it=S.items.get(id); if(!it) return; const n=clone(it); n.fixo=!n.fixo; addHist(n, n.fixo?'Fixado no topo':'Desafixado'); put(n); buzz(); toast(n.fixo?'Fixado no topo.':'Desafixado.'); }
 function runRecurrence(){
   sorted().forEach(it=>{ if(it.tipo!=='agenda' || !it.dados.repetir) return; const dt=parseIso(fimAgenda(it.dados)); if(!dt || dt>=today()) return;
-    if(it.dados.rotina){ const d=it.dados; const dia=d.diaRep||(parseIso(d.data)||new Date()).getDate(); let nx=d.data, g=0; while(nx && parseIso(nx)<today() && g++<500) nx=nextDate(nx, d.repetir, dia); if(!nx) return; const delta=daysBetween(d.data, nx); const n=clone(it); n.dados.data=nx; if(etapasOf(n.dados).length) n.dados.etapas=n.dados.etapas.map(x=>Object.assign({}, x, {data:addDays(x.data, delta), feito:false})); put(n, true); return; } if(S.migrating.has('rep:'+it.id)) return; const nx=makeNext(it); if(!nx) return; S.migrating.add('rep:'+it.id); const n=clone(it); n.proxId=nx.id; put(nx, true); put(n, true); });
+    if(it.dados.rotina){ const d=it.dados; const dia=d.diaRep||(parseIso(d.data)||new Date()).getDate(); let nx=d.data, g=0; while(nx && parseIso(nx)<today() && g++<500) nx=nextDate(nx, d.repetir, dia); if(!nx) return; const delta=daysBetween(d.data, nx); const n=clone(it); n.dados.data=nx; if(n.dados.fimData) n.dados.fimData=addDays(n.dados.fimData, delta); if(etapasOf(n.dados).length) n.dados.etapas=n.dados.etapas.map(x=>Object.assign({}, x, {data:addDays(x.data, delta), feito:false})); put(n, true); return; } if(S.migrating.has('rep:'+it.id)) return; const nx=makeNext(it); if(!nx) return; S.migrating.add('rep:'+it.id); const n=clone(it); n.proxId=nx.id; put(nx, true); put(n, true); });
 }
 function purgeTrash(){ const lim=Date.now()-30*864e5; trashed().forEach(i=>{ if(i.excluido<lim) remove(i.id); }); }
 function snapEdit(){ return JSON.stringify({tipo:edit.tipo, dados:edit.dados, tags:edit.tags||[]}); }
@@ -1000,6 +1047,9 @@ function dadosParaSalvar(e){
     if(L.length){ d.etapas=sortEtapas(L); d.data=d.etapas[0].data; d.hora=d.etapas[0].hora||''; if(!d.avisoEtapas) d.avisoEtapas='inicio'; } else { delete d.etapas; delete d.avisoEtapas; } }
   else { delete d.etapas; delete d.avisoEtapas; }
   if(e.tipo==='link' && d.url && !safeUrl(d.url)) return {erro:'o link precisa começar com http://, https:// ou www.'};
+  if(e.tipo==='agenda'){ if(d.fimData && d.fimData===d.data) d.fimData='';
+    if(d.fimData||d.fimHora){ const a=(d.data||'')+'T'+(d.hora||'00:00'), z=(d.fimData||d.data||'')+'T'+(d.fimHora||'23:59'); if(z<a) return {erro:'o término está antes do início'}; } }
+  else { delete d.fimData; delete d.fimHora; }
   if(e.tipo==='despesa' && d.situacao==='pago' && !d.pagoEm) d.pagoEm=isoOf(today());
   if((e.tipo==='despesa'||e.tipo==='agenda') && d.repetir){ const b=parseIso(e.tipo==='despesa'?d.vencimento:d.data); if(b) d.diaRep=b.getDate(); if(e.tipo==='despesa' && !d.vencimento) return {erro:'para repetir, informe o vencimento'}; }
   if(e.tipo==='imagem'){ d.assets=assetsOf(d); delete d.asset; }
@@ -1444,7 +1494,7 @@ function openDuplicar(id){
   setTimeout(()=>{ const f=document.getElementById('f_dupdata'); if(f) f.focus(); }, 60);
 }
 layer.addEventListener('click', ev=>{ const b=ev.target.closest('[data-dupok]'); if(!b) return; const it=S.items.get(b.dataset.dupok); const v=(document.getElementById('f_dupdata')||{}).value; if(!it || !v){ toast('Escolha a nova data.'); return; }
-  const d=clone(it.dados); const delta=daysBetween(d.data||v, v); d.data=v; delete d.diaRep; if(etapasOf(d).length) d.etapas=etapasOf(d).map(x=>Object.assign({}, x, {id:uid(), data:addDays(x.data||v, delta), feito:false}));
+  const d=clone(it.dados); const delta=daysBetween(d.data||v, v); d.data=v; delete d.diaRep; if(d.fimData) d.fimData=addDays(d.fimData, delta); if(etapasOf(d).length) d.etapas=etapasOf(d).map(x=>Object.assign({}, x, {id:uid(), data:addDays(x.data||v, delta), feito:false}));
   const n=newItem('agenda', d); n.tags=(it.tags||[]).slice(); n.hist=[{em:Date.now(), txt:'Duplicado de “'+(it.dados.titulo||'Compromisso')+'”'}]; closeSheet(); put(n); toast('Cópia criada para '+fmtData(v)+'.'); setTimeout(()=>expandAndShow(n.id), 80); });
 function plainCard(it){ const d=it.dados||{}; if(it.tipo==='texto') return [d.titulo, d.html?plainOf(d.html):d.texto].filter(Boolean).join('\n'); if(it.tipo==='lista') return [d.titulo].concat((d.itens||[]).map(x=>(x.sub?'    ':'')+(x.ok?'✓ ':(x.sub?'◦ ':'• '))+x.t)).filter(Boolean).join('\n'); if(it.tipo==='contato') return [d.nome,d.telefone,d.email].filter(Boolean).join('\n'); if(it.tipo==='local') return [d.nome,d.endereco].filter(Boolean).join('\n'); if(it.tipo==='link') return d.url||''; if(it.tipo==='despesa') return [d.descricao, fmtMoney(d.valor)].filter(Boolean).join(' · '); if(it.tipo==='agenda') return etapasOf(d).length ? cronoTexto(d, true) : [d.titulo, d.data?fmtData(d.data):'', d.hora].filter(Boolean).join(' · '); return d.legenda||d.nome||''; }
 document.addEventListener('click', ev=>{
@@ -1680,7 +1730,7 @@ document.getElementById('tabResumo').addEventListener('click', ()=>{ if(UI.view!
 document.getElementById('tabCal').addEventListener('click', ()=>{ if(UI.view!=='cal'){ UI.view='cal'; render(); } });
 document.getElementById('bFilter').addEventListener('click', ()=>openFilter());
 document.getElementById('bPlus').addEventListener('click', openTypes);
-function rebindComposer(){ msg=document.getElementById('msg'); msg.addEventListener('input', ()=>{ autosize(); updateSuggest(); updateSendBtn(); }); msg.addEventListener('keydown', composerKey); document.getElementById('bSend').addEventListener('click', ()=>{ if(!msg.value.trim() && recAvailable()) startRec(); else send(true); }); document.getElementById('bPlus').addEventListener('click', openTypes); document.getElementById('fAttach').addEventListener('change', async e=>{ const files=Array.from(e.target.files||[]); e.target.value=''; if(!files.length) return; await handleFiles(files, msg.value.trim(), true); }); paintComposerIcons(); }
+function rebindComposer(){ msg=document.getElementById('msg'); msg.addEventListener('input', ()=>{ autosize(); updateSuggest(); updateSendBtn(); }); msg.addEventListener('keydown', composerKey); document.getElementById('bSend').addEventListener('click', ()=>{ if(rec){ concluirRec(); return; } if(!msg.value.trim() && recAvailable()) startRec(); else send(true); }); document.getElementById('bPlus').addEventListener('click', openTypes); document.getElementById('fAttach').addEventListener('change', async e=>{ const files=Array.from(e.target.files||[]); e.target.value=''; if(!files.length) return; await handleFiles(files, msg.value.trim(), true); }); paintComposerIcons(); }
 document.getElementById('bMenu').addEventListener('click', openMenu);
 document.getElementById('toastbar').addEventListener('click', ev=>{ if(!ev.target.closest('[data-undo]') || !undoFn) return; const f=undoFn; undoFn=null; const el=document.getElementById('toastbar'); el.hidden=true; el.classList.remove('withundo'); f(); toast('Desfeito.'); });
 

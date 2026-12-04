@@ -628,3 +628,15 @@ main.feed .sep{box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(-8px -100v
 .mlinha .mseta{display:inline-flex;transform:scaleX(-1);color:var(--muted);opacity:.7}
 .mconta{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--soft);border-radius:14px;font-size:14px;line-height:1.4}
 .mok{width:10px;height:10px;border-radius:99px;background:var(--din);flex:0 0 auto}
+/* gravação com pausa e texto junto */
+.recstrip{display:flex;align-items:center;gap:8px;margin:0 12px 6px;padding:6px 6px 6px 14px;border-radius:16px;background:var(--pagar-bg);border:1px solid var(--pagar-bd);font-size:15px;font-weight:600;color:var(--pagar)}
+.recstrip .rectime{font-variant-numeric:tabular-nums;min-width:40px}
+.recstrip .muted{font-weight:500}
+.recstrip.pausado{background:var(--soft);border-color:var(--line2);color:var(--ink)}
+.recstrip.pausado .recdot{animation:none;background:var(--muted)}
+.recbtn{height:38px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;font-size:14px}
+@media (max-width:400px){ .recbtn span{display:none} .recbtn{width:40px;justify-content:center;padding:0} }
+#composer.gravando #bSend{background:var(--pagar);border-color:var(--pagar);color:#fff}
+/* início e término lado a lado */
+.par{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.par input{min-width:0}

@@ -44,6 +44,8 @@ function setupRecorder() {
       if (r.uri) { const blob = await readUri(r.uri, 'audio/mp4'); const isAac = /\.aac$/i.test(r.uri); return new File([blob], 'gravacao-' + stamp + (isAac ? '.aac' : '.m4a'), { type: isAac ? 'audio/aac' : 'audio/mp4' }); }
       return null;
     },
+    async pause() { await CapacitorAudioRecorder.pauseRecording(); },
+    async resume() { await CapacitorAudioRecorder.resumeRecording(); },
     async cancel() { try { await CapacitorAudioRecorder.cancelRecording(); } catch (e) { /* nada */ } }
   };
 }
