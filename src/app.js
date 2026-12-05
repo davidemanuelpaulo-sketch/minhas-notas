@@ -268,6 +268,10 @@ function agendaQuando(d){
   return [per, d.local||''].filter(Boolean).join(' · ');
 }
 function pendentes(all){ const out=[]; all.filter(i=>i.tipo==='lista' && i.dados.modo==='tarefas').forEach(i=>{ const its=i.dados.itens||[]; its.forEach((x,k)=>{ if(!x.ok) out.push({i,x,k}); }); }); return out; }
+function atencao(it){ const d=it.dados||{}; const t=today();
+  if(it.tipo==='despesa' && d.situacao!=='pago' && d.vencimento){ const v=parseIso(d.vencimento); if(v){ const amanha=new Date(t); amanha.setDate(amanha.getDate()+1); return v<=amanha; } }
+  if(it.tipo==='agenda'){ const agora=new Date(); if(etapasOf(d).length){ const c=cronoState(d); return c.cur>=0 && !c.over && c.L[c.cur] && c.L[c.cur].data===isoOf(t); } const ini=inicioDe(d); const fim=fimDe(d) || (ini && d.hora ? new Date(ini.getTime()+3600e3) : null); return !!(ini && fim && ini<=agora && agora<fim); }
+  return false; }
 function desTit(d){ d=d||{}; const ds=String(d.descricao||'').trim(); if((!ds || /^pagamento$/i.test(ds)) && d.para) return (d.situacao==='pago'?'Pago a ':'Pagar ')+d.para; return ds||'Despesa'; }
 function cronoResumo(d){
   const c=cronoState(d); if(!c.L.length) return '';
@@ -474,11 +478,11 @@ function render(){
   feed.hidden=false; views.hidden=true; comp.hidden=false; sug.hidden=false;
   const atEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
   const list=sorted().filter(matches).sort(porMod);
-  if(!S.loaded && S.items.size===0){ feed.innerHTML='<div class="empty">Carregando suas notas…</div>'; return; }
+  if(!S.loaded && S.items.size===0){ feed.innerHTML='<div class="fantasmas" aria-label="Carregando suas notas" role="status">'+[78,62,88,54,70].map(w=>'<div class="fantasma"><i></i><span><b style="width:'+w+'%"></b><b style="width:'+(w-24)+'%"></b></span></div>').join('')+'</div>'; return; }
   if(list.length===0){
     feed.classList.remove('linha');
     feed.innerHTML = sorted().length===0
-      ? '<div class="empty"><b style="color:var(--ink);font-size:16px">Comece escrevendo abaixo</b><br>Experimente “pagar 180 ao Seu Zé dia 20”, “reunião sexta 19h” ou cole um link.<br><br>Formate como no WhatsApp: *negrito*, _itálico_, ~riscado~ e linhas começando com “-” viram lista.</div>'
+      ? '<div class="empty">'+vazioHtml('texto','Anote do jeito que você fala','Escreva abaixo como numa conversa. Experimente “pagar 180 ao Seu Zé dia 20”, “reunião sexta 19h” ou cole um link.<br><br>Como no WhatsApp: *negrito*, _itálico_, ~riscado~, e linhas com “-” viram lista.')+'</div>'
       : emptyFor();
     return;
   }
@@ -498,8 +502,9 @@ function render(){
 let lastSig='';
 function notifyChanged(){ if(!window.__onItemsChanged || !S.loaded) return; const its=sorted(); const sig=its.map(i=>i.id+':'+(i.editado||0)).join(','); if(sig===lastSig) return; lastSig=sig; try{ window.__onItemsChanged(its); }catch(e){} }
 const EXEMPLOS={texto:'Ideia para a aula: *mapa afetivo* do bairro', lista:'Feira:\n- tomate\n- café\n- feijão', agenda:'reunião de pais sexta 19h', despesa:'paguei 50 do gás', contato:'Seu Zé (83) 99999-1234', link:'https://cidades.ibge.gov.br IBGE Cidades'};
+function vazioHtml(ic, titulo, texto, extra){ return '<div class="vazio"><span class="vazioic" aria-hidden="true"><i></i><i></i>'+svg(ic,30,1.6)+'</span><b>'+titulo+'</b>'+(texto?'<span>'+texto+'</span>':'')+(extra||'')+'</div>'; }
 function emptyFor(){
-  if(UI.filter==='tudo' || UI.q || UI.tag) return '<div class="empty">Nada encontrado com esse filtro ou busca.<br><button type="button" class="btn" data-clearf="1" style="margin-top:12px">Limpar filtros</button></div>';
+  if(UI.filter==='tudo' || UI.q || UI.tag) return '<div class="empty">'+vazioHtml('search','Nada encontrado', UI.q?'Nenhuma nota com “'+esc(UI.q)+'”. Tente outra palavra.':'Nenhum item com esse filtro.', '<button type="button" class="btn" data-clearf="1">Limpar busca e filtros</button>')+'</div>';
   const tp=UI.filter; const ex=EXEMPLOS[tp]; const nome=T[tp].label;
   let h='<div class="empty"><span class="emptyic" style="color:'+typeColor(tp)+'">'+svg(typeIcon(tp),28)+'</span><b style="color:var(--ink);font-size:16px">Nenhum item do tipo '+esc(nome)+' ainda</b>';
   if(ex) h+='<span>Experimente escrever na caixa de texto:</span><code class="exemplo">'+esc(ex).replace(/\n/g,'<br>')+'</code><button type="button" class="btn" data-exemplo="'+tp+'">Usar este exemplo</button>';
@@ -571,7 +576,7 @@ function gallery(id, as, alt){
   return h+'</div>';
 }
 function fullCard(it){
-  const d=it.dados||{}; const fk=famKey(it); let cls='card f-'+fk+(UI.justOpened===it.id?' abrindo':'')+(UI.fresh.has(it.id)?' novo':'')+(UI.viaComposer.has(it.id)?' doenvio':'')+(UI.stamp.has(it.id)?' carimbo':''); const id=esc(it.id);
+  const d=it.dados||{}; const fk=famKey(it); let cls='card f-'+fk+(atencao(it)?' atencao':'')+(UI.justOpened===it.id?' abrindo':'')+(UI.fresh.has(it.id)?' novo':'')+(UI.viaComposer.has(it.id)?' doenvio':'')+(UI.stamp.has(it.id)?' carimbo':''); const id=esc(it.id);
   let inner='';
   switch(it.tipo){
     case 'texto': {
@@ -646,7 +651,7 @@ function quickAction(it){
 }
 function card(it){
   if(UI.exib!=='compacta' || UI.open.has(it.id)) return fullCard(it);
-  const sm=summary(it); const id=esc(it.id); let cls='card compact f-'+famKey(it)+(UI.fresh.has(it.id)?' novo':'')+(UI.viaComposer.has(it.id)?' doenvio':'')+(UI.stamp.has(it.id)?' carimbo':'');
+  const sm=summary(it); const id=esc(it.id); let cls='card compact f-'+famKey(it)+(atencao(it)?' atencao':'')+(UI.fresh.has(it.id)?' novo':'')+(UI.viaComposer.has(it.id)?' doenvio':'')+(UI.stamp.has(it.id)?' carimbo':'');
   if(it.tipo==='texto' && it.dados && it.dados.estilo==='destaque') cls+=' st-destaque';
   const tags=itemTags(it);
   if(it.tipo==='lista'){ const its=it.dados.itens||[]; const k=its.findIndex(x=>!x.ok); if(k>=0) sm.sub='Próximo: '+its[k].t; else if(its.length) sm.sub='Tudo concluído'; }
@@ -1718,7 +1723,7 @@ function renderCal(){
   if(prev.length){ L+='<h4 class="calsub">Previsão</h4><div class="callist">'+prev.map(e=>'<button type="button" class="ghost calprev" data-goto="'+esc(e.i.id)+'"><span class="gic">'+svg('repeat',15)+'</span><span style="display:flex;flex-direction:column;min-width:0"><b>'+esc((e.hr?e.hr+' · ':'')+e.titulo)+'</b><span class="gsub">'+esc((e.valor!=null?fmtMoney(e.valor)+' · ':'')+'repete '+repLabel(e.i.dados.repetir))+'</span></span></button>').join('')+'</div>'; }
   const anot=sorted().filter(i=>isoOf(new Date(i.criado))===UI.calSel && !shown.has(i.id));
   if(anot.length){ L+='<h4 class="calsub">Anotado neste dia</h4><div class="callist">'+anot.map(i=>card(i)).join('')+'</div>'; }
-  if(!reais.length && !prev.length && !anot.length) L+='<p class="muted calvazio">'+(sd<t?'Nada anotado nem marcado neste dia.':'Nada marcado para este dia.')+'</p>';
+  if(!reais.length && !prev.length && !anot.length) L+=vazioHtml('agenda', sd<t?'Nada neste dia':'Dia livre!', sd<t?'Nada foi anotado nem marcado aqui.':'Nada marcado. Toque em “Novo compromisso” para planejar.');
   L+='</div>';
   el.innerHTML='<div class="calwrap"><div class="calmain">'+g+'</div>'+L+'</div>';
   relogioTick(); relogioScroll();
@@ -1824,7 +1829,7 @@ function openAparencia(keep){
 function openTrash(keep){
   const its=trashed();
   let h=sheetHead('Lixeira')+'<p class="muted" style="margin:0;line-height:1.45">Itens excluídos ficam aqui por 30 dias e depois são apagados de vez.</p>';
-  if(!its.length) h+='<p class="muted" style="margin:0">A lixeira está vazia.</p>';
+  if(!its.length) h+=vazioHtml('trash','Lixeira vazia','O que você apagar fica aqui por 30 dias antes de sumir de vez.');
   else {
     h+='<div class="list">'+its.map(i=>{ const dias=Math.max(0,30-Math.floor((Date.now()-i.excluido)/864e5)); return '<div class="li" style="cursor:default"><span class="ic" style="display:flex;align-items:center;justify-content:center;background:var(--'+famKey(i)+'-chip);color:'+famColor(i)+'">'+svg(iconOf(i),16)+'</span><span style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1"><span style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(cardTitle(i))+'</span><span class="muted">'+esc(typeLabel(i))+' · apaga em '+dias+(dias===1?' dia':' dias')+'</span></span><button type="button" class="mini" data-restore="'+esc(i.id)+'">Restaurar</button><button type="button" class="mini" data-purge="'+esc(i.id)+'" aria-label="Excluir de vez" style="color:var(--pagar)">'+svg('trash',14)+'</button></div>'; }).join('')+'</div>';
     h+='<button type="button" class="btn" data-purgeall="1" style="color:var(--pagar)">Esvaziar a lixeira</button>';

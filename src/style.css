@@ -606,7 +606,7 @@ body{background-image:var(--grid);background-attachment:fixed}
 @media (max-width:420px){ .autosave .btn span:not(.espelho){display:none} .autosave .btn{width:48px;justify-content:center;padding:0} }
 
 /* separador de data: faixa própria quando fica preso no alto */
-main.feed .sep{box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(-8px -100vmax -6px -100vmax);top:0;margin-top:0;outline:6px solid var(--ground);pointer-events:none}
+main.feed .sep{box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(-16px -100vmax -10px -100vmax);top:0;margin-top:0;outline:6px solid var(--ground);pointer-events:none}
 /* subtarefas pendentes */
 .arow.psub,.li.psub{padding-left:34px}
 .arow.psub .box,.li.psub .box{width:15px!important;height:15px!important}
@@ -675,3 +675,93 @@ body.pipdoc{margin:0;background:var(--ground);color:var(--ink);font-family:var(-
 /* avisos não cobrem o editor */
 
 .erow input[type=text]{flex:1 1 0;width:0}
+
+/* =====================================================================
+   POLIMENTO VISUAL (dezembro/2026)
+   ===================================================================== */
+/* 5. cor da marca (do ícone) como destaque padrão */
+:root{ --marca:#24477A; --marca-ink:#FFFFFF; --accent:var(--marca); --sh1:0 1px 2px rgba(20,24,30,.06), 0 1px 1px rgba(20,24,30,.03); --r-card:16px; }
+/* 9. modo escuro: profundidade por superfícies, texto branco suave */
+:root[data-theme="dark"]{ --marca:#9DB8E8; --marca-ink:#0E1624; --ground:#111215; --surface:#1A1C20; --surface2:#22252A; --soft:#202328; --soft2:#262A30; --line:#2A2E34; --line2:#343941; --ink:#E7E5E0; --ink2:#C3C1BB; --muted:#9A9DA3; --sh1:none; }
+:root[data-theme="dark"]:not([data-accent]) .btn.dark,
+:root[data-theme="dark"]:not([data-accent]) .round.dark,
+:root[data-theme="dark"]:not([data-accent]) .toastbar .tundo{ color:var(--marca-ink) }
+/* 1. cards neutros; cor do tipo no ícone e numa borda fina; fundo colorido só no que pede atenção */
+.card.f-reg{--fc:var(--reg)} .card.f-tempo{--fc:var(--tempo)} .card.f-pagar{--fc:var(--pagar)} .card.f-din{--fc:var(--din)} .card.f-pes{--fc:var(--pes)} .card.f-lis{--fc:var(--lis)}
+.card.f-reg,.card.f-tempo,.card.f-pagar,.card.f-din,.card.f-pes,.card.f-lis{background:var(--surface);border-color:var(--line);box-shadow:inset 3px 0 0 var(--fc), var(--sh1)}
+.card.f-reg{box-shadow:var(--sh1)}
+.card.atencao.f-pagar{background:var(--pagar-bg);border-color:var(--pagar-bd)}
+.card.atencao.f-tempo{background:var(--tempo-bg);border-color:var(--tempo-bd)}
+:root[data-theme="dark"] .card:not(.compact){background:var(--surface2)}
+:root[data-theme="dark"] .card.atencao.f-pagar{background:var(--pagar-bg)} :root[data-theme="dark"] .card.atencao.f-tempo{background:var(--tempo-bg)}
+/* 2. hierarquia do texto */
+.cttl{font-size:15.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.csub2{font-size:13px;color:var(--muted)}
+.card .ctitle,.card .ttitle{font-size:17px;font-weight:700;letter-spacing:-.015em}
+.card .csub{color:var(--ink2)}
+.time{font-size:11px!important;color:var(--muted);opacity:.85;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.money,.cval{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.01em}
+.tlabel{font-size:11px;letter-spacing:.05em}
+/* 3. abas com traço na cor da marca */
+.navseg{background:transparent!important;padding:0!important;gap:2px}
+.navseg button{background:transparent!important;box-shadow:none!important;border-radius:8px!important;color:var(--muted);font-weight:600;position:relative;height:40px}
+.navseg button:hover{color:var(--ink)}
+.navseg button[aria-pressed="true"]{color:var(--ink)}
+.navseg button[aria-pressed="true"]::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;height:2.5px;border-radius:2px;background:var(--accent);animation:abaIn .2s ease}
+@keyframes abaIn{from{transform:scaleX(.3);opacity:0}to{transform:none;opacity:1}}
+/* 4. consistência: cantos, sombras, separadores discretos */
+.btn{border-radius:12px} .sheet{border-radius:22px 22px 0 0} .mgrupo,.callist .card,.relogio{border-radius:14px}
+.sep{background:transparent!important;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:2px 10px}
+main.feed .sep{outline:none}
+/* 6. caixa de texto em pílula */
+footer.composer{align-items:flex-end}
+.cpill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;gap:2px;background:var(--soft);border:1px solid var(--line2);border-radius:24px;padding:3px;transition:border-color .15s, box-shadow .15s}
+.cpill:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent)}
+.cpill .round{width:40px;height:40px;background:transparent;color:var(--muted)}
+.cpill .round:hover{color:var(--ink);background:var(--soft2)}
+.cpill textarea.msg{border:0!important;background:transparent!important;box-shadow:none!important;padding:10px 6px;min-height:40px;outline:none}
+#bSend{width:46px;height:46px;background:var(--accent);color:var(--marca-ink);border:0}
+@media (min-width:1024px){ .cpill{background:var(--surface)} }
+#suggest:not([hidden]) .suggest{animation:sugIn .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes sugIn{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+/* 7. telas vazias */
+.vazio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 12px;color:var(--muted);font-size:14px;line-height:1.5;max-width:320px;margin:0 auto}
+.vazio b{color:var(--ink);font-size:16.5px;font-weight:700}
+.vazioic{position:relative;width:76px;height:76px;border-radius:24px;background:color-mix(in srgb, var(--accent) 10%, var(--surface));color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.vazioic i{position:absolute;border-radius:99px;background:color-mix(in srgb, var(--accent) 22%, transparent)}
+.vazioic i:nth-child(1){width:10px;height:10px;right:-6px;top:6px}
+.vazioic i:nth-child(2){width:6px;height:6px;left:-8px;bottom:12px}
+.vazio .btn{margin-top:6px}
+/* 8. carregamento: cards-fantasma */
+.fantasmas{display:flex;flex-direction:column;gap:10px;padding:16px 0}
+.fantasma{align-self:flex-end;width:min(340px,92%);display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.fantasma i{width:32px;height:32px;border-radius:10px;background:var(--soft2);flex:0 0 auto}
+.fantasma span{flex:1;display:flex;flex-direction:column;gap:6px}
+.fantasma b{display:block;height:10px;border-radius:6px;background:var(--soft2)}
+.fantasma i,.fantasma b{animation:fant 1.2s ease-in-out infinite alternate}
+@keyframes fant{from{opacity:.5}to{opacity:1}}
+#banner .banner{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 12px;font-size:12px}
+#banner .banner::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--warn-ink);flex:0 0 auto}
+/* 10. movimento */
+.box svg path{stroke-dasharray:24;stroke-dashoffset:0;animation:tick .28s ease-out}
+@keyframes tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.done{text-decoration:none;background-image:linear-gradient(currentColor,currentColor);background-size:100% 1.5px;background-position:0 55%;background-repeat:no-repeat;animation:risco .3s ease-out}
+@keyframes risco{from{background-size:0 1.5px}to{background-size:100% 1.5px}}
+.layer .sheet{animation:folha .32s cubic-bezier(.2,1.1,.3,1)}
+@keyframes folha{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+main.feed:not([hidden]),#views:not([hidden]){animation:tela .22s ease-out}
+@keyframes tela{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .box svg path,.done,.layer .sheet,main.feed,#views,.navseg button::after,#suggest .suggest{animation:none!important} }
+/* 11. calendário */
+.calrow .cday:nth-child(1),.calrow .cday:nth-child(7){background:color-mix(in srgb, var(--soft2) 55%, transparent)}
+.cday.hoje .cnum{color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cday.hoje.sel .cnum{background:var(--accent)!important;color:var(--marca-ink)!important;box-shadow:none}
+.calhead h2{font-size:21px;letter-spacing:-.01em}
+.cdots i,.callegend i{width:7px;height:7px}
+.cd-apagar{border-radius:1.5px!important;transform:rotate(45deg) scale(.85)}
+.cd-pago{border-radius:1.5px!important}
+/* 12. ícones padronizados */
+.iconbtn svg,.round svg,.pbtn svg{width:20px;height:20px}
+.ic svg{width:18px;height:18px}
+.rbtn svg,.btn svg{width:17px;height:17px}
+svg[stroke-width="2"]{stroke-width:1.85}
