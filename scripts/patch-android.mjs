@@ -70,6 +70,14 @@ function copyDir(a, b) {
 }
 copyDir(src, dst);
 
+// código nativo próprio (salvar contato): substitui a MainActivity gerada
+const javaSrc = path.join(root, 'resources/android/java');
+const javaDst = path.join(root, 'android/app/src/main/java/br/minhasnotas/app');
+if (fs.existsSync(javaSrc)) {
+  fs.mkdirSync(javaDst, { recursive: true });
+  for (const f of fs.readdirSync(javaSrc)) fs.copyFileSync(path.join(javaSrc, f), path.join(javaDst, f));
+}
+
 
 // tela de abertura na cor do app (clara ou escura) com o ícone
 const stylesPath = path.join(root, 'android/app/src/main/res/values/styles.xml');

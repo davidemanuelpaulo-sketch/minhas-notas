@@ -1,6 +1,6 @@
 // Recursos do celular: gravar áudio, receber do menu Compartilhar,
 // notificações de agenda e vencimentos, e salvar arquivos (backup).
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
@@ -173,6 +173,12 @@ export async function saveFile({ filename, data }) {
 }
 
 /* ---------- botão/gesto de voltar do Android ---------- */
+/* ---------- salvar contato no Android (abre a tela de novo contato preenchida) ---------- */
+if (isNative && Capacitor.getPlatform() === 'android') {
+  const Contatos = registerPlugin('Contatos');
+  window.__contatos = { disponivel: true, adicionar: dados => Contatos.adicionar(dados) };
+}
+
 /* ---------- atalhos do ícone (segurar o ícone do app) ---------- */
 function setupAtalhos() {
   if (!isNative) return;

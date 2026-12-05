@@ -382,3 +382,22 @@ test('arquivo .json compartilhado é importado e atalhos abrem a tela certa', as
   await expect(page.locator('#calgrid')).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test('link com ícone do site, local com Maps e contato com salvar', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'https://www.ibge.gov.br/cidades-e-estados/pb/esperanca.html');
+  await anotar(page, 'Seu Zé (83) 99999-1234');
+  await page.locator('#bPlus').tap(); await page.locator('[data-new="local"], [data-tipo="local"]').first().tap();
+  await page.fill('.sheet [data-k="nome"]', 'ECIT Monsenhor'); await page.fill('.sheet [data-k="endereco"]', 'Esperança, PB');
+  await page.locator('.sheet [data-x]').tap();
+  await esperarAnimacoes(page);
+  const link = page.locator('#feed .card.compact', { hasText: 'ibge' });
+  await expect(link).toContainText('IBGE · ibge.gov.br');
+  await expect(link.locator('.icfav svg')).toHaveCount(1);
+  await page.locator('#feed .card.compact', { hasText: 'ECIT Monsenhor' }).tap();
+  await expect(page.locator('#feed .card:not(.compact) a', { hasText: 'Como chegar' })).toHaveAttribute('href', /maps\/dir\/\?api=1&destination=Esperan/);
+  await page.locator('#feed .card.compact', { hasText: 'Seu Zé' }).tap();
+  await page.locator('[data-salvcont]').tap();
+  await expect(page.locator('#toastbar')).toContainText('Cartão de contato');
+  expect(erros).toEqual([]);
+});
