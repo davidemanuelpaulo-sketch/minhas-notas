@@ -664,3 +664,14 @@ body.pipdoc{margin:0;background:var(--ground);color:var(--ink);font-family:var(-
 .piprow b{font-variant-numeric:tabular-nums;min-width:38px;font-weight:600}
 .piprow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .piprow small{color:var(--muted)}
+/* editor de listas: ações só no item em edição */
+.erow{flex-wrap:wrap;row-gap:6px}
+.erow .racts{display:none;flex-basis:100%;gap:6px;padding-left:70px;flex-wrap:wrap}
+.erow.sub .racts{padding-left:42px}
+.erow.ativa .racts{display:flex}
+.rbtn{height:34px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;font-size:13px;font-weight:500}
+.rbtn[disabled]{opacity:.4}
+.rdel{color:var(--pagar);border-color:var(--pagar-bd)}
+/* avisos não cobrem o editor */
+
+.erow input[type=text]{flex:1 1 0;width:0}

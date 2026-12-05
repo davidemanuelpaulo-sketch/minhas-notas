@@ -186,6 +186,7 @@ test('subtarefas no editor: recuar e arrastar leva as subtarefas junto', async (
   await esperarAnimacoes(page);
   await page.locator('#feed .card.compact').first().tap();
   await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  await page.locator('[data-lt="1"]').focus();
   await page.locator('[data-lind="1"]').tap();
   await expect(page.locator('.erow.sub')).toHaveCount(1);
   await page.locator('[data-lmv="0"]').focus(); await page.keyboard.press('ArrowDown');
@@ -289,6 +290,7 @@ test('lista: criar subitem logo abaixo e Enter cria item abaixo', async ({ page 
   await page.locator('#feed .card.compact').first().tap();
   await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
   await page.waitForTimeout(400);
+  await page.locator('[data-lt="0"]').focus();
   await page.locator('[data-lsub="0"]').tap();
   await expect(page.locator('[data-lt="1"]')).toBeFocused();
   await page.keyboard.type('integral');
@@ -313,5 +315,22 @@ test('lista: apagar item vazio volta para o de cima', async ({ page }) => {
   await page.keyboard.press('Backspace');
   await expect(page.locator('.sheet [data-lt]')).toHaveCount(2);
   await expect(page.locator('[data-lt="1"]')).toBeFocused();
+  expect(erros).toEqual([]);
+});
+
+test('editor de listas: ações aparecem só no item em edição e voltar a ser tarefa funciona', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Feira:\n- arroz\n  - integral\n- café');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  await page.waitForTimeout(400);
+  await expect(page.locator('.racts:visible')).toHaveCount(0);
+  const larg = await page.locator('[data-lt="0"]').evaluate(e => e.getBoundingClientRect().width);
+  expect(larg).toBeGreaterThan(200);
+  await page.locator('[data-lt="1"]').focus();
+  await expect(page.locator('.racts:visible')).toHaveCount(1);
+  await page.locator('[data-lout="1"]').tap();
+  await expect(page.locator('.erow.sub')).toHaveCount(0);
   expect(erros).toEqual([]);
 });
