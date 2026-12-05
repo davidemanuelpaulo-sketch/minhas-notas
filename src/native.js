@@ -105,6 +105,7 @@ function desired(items) {
   const ids = new Set(items.filter(i => !(i.tipo === 'despesa' && i.dados && i.dados.situacao === 'pago')).map(i => i.id));
   const snz = loadSnooze().filter(n => n.at > now && ids.has(n.itemId));
   saveSnooze(snz);
+  items.forEach(it => { if (it.lembrete && it.lembrete > now) out.push({ id: hashId(it.id + ':lemb:' + it.lembrete), title: 'Lembrete', body: it.lembreteTitulo || 'Abra o Anota para ver a nota', at: new Date(it.lembrete), itemId: it.id, kind: 'NOTA' }); });
   snz.forEach(n => out.push(Object.assign({}, n, { at: new Date(n.at) })));
   return out.sort((a, b) => a.at - b.at).slice(0, 60);
 }
@@ -172,6 +173,14 @@ export async function saveFile({ filename, data }) {
 }
 
 /* ---------- botão/gesto de voltar do Android ---------- */
+/* ---------- atalhos do ícone (segurar o ícone do app) ---------- */
+function setupAtalhos() {
+  if (!isNative) return;
+  const trata = url => { const m = String(url || '').match(/^anota:\/\/(nova|gravar|calendario)/); if (m) whenReady(h => h.atalho && h.atalho(m[1])); };
+  App.addListener('appUrlOpen', e => trata(e && e.url));
+  App.getLaunchUrl().then(r => trata(r && r.url)).catch(() => null);
+}
+
 function setupBack() {
   if (!isNative) return;
   App.addListener('backButton', ({ canGoBack }) => {
@@ -182,6 +191,7 @@ function setupBack() {
 
 export function setupNative() {
   setupBack();
+  setupAtalhos();
   setupRecorder();
   setupShare();
   setupNotifications();

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="nova" android:enabled="true" android:icon="@drawable/ic_atalho_nova"
+        android:shortcutShortLabel="@string/atalho_nova" android:shortcutLongLabel="@string/atalho_nova">
+        <intent android:action="android.intent.action.VIEW" android:data="anota://nova"
+            android:targetPackage="br.minhasnotas.app" android:targetClass="br.minhasnotas.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="gravar" android:enabled="true" android:icon="@drawable/ic_atalho_gravar"
+        android:shortcutShortLabel="@string/atalho_gravar" android:shortcutLongLabel="@string/atalho_gravar">
+        <intent android:action="android.intent.action.VIEW" android:data="anota://gravar"
+            android:targetPackage="br.minhasnotas.app" android:targetClass="br.minhasnotas.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="calendario" android:enabled="true" android:icon="@drawable/ic_atalho_calendario"
+        android:shortcutShortLabel="@string/atalho_calendario" android:shortcutLongLabel="@string/atalho_calendario">
+        <intent android:action="android.intent.action.VIEW" android:data="anota://calendario"
+            android:targetPackage="br.minhasnotas.app" android:targetClass="br.minhasnotas.app.MainActivity" />
+    </shortcut>
+</shortcuts>

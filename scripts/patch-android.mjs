@@ -43,6 +43,19 @@ if (!m.includes('android.intent.action.SEND"')) {
   if (i < 0) throw new Error('MainActivity não encontrada no AndroidManifest.xml');
   m = m.slice(0, i) + filters + '        ' + m.slice(i);
 }
+// atalhos do ícone e links anota://
+if (!m.includes('android.app.shortcuts')) {
+  const i = m.indexOf('</activity>');
+  m = m.slice(0, i) + `
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="anota" />
+            </intent-filter>
+        ` + m.slice(i);
+}
 fs.writeFileSync(manifestPath, m);
 
 // ícones

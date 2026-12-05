@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="atalho_nova">Nova nota</string>
+    <string name="atalho_gravar">Gravar áudio</string>
+    <string name="atalho_calendario">Calendário</string>
+</resources>

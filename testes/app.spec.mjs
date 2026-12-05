@@ -334,3 +334,51 @@ test('editor de listas: ações aparecem só no item em edição e voltar a ser 
   await expect(page.locator('.erow.sub')).toHaveCount(0);
   expect(erros).toEqual([]);
 });
+
+test('concluídos antigos ficam ocultos e podem ser mostrados', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.evaluate(() => { const velho = Date.now() - 40 * 864e5;
+    window.__fake.remote('velho1', { tipo: 'despesa', dados: { descricao: 'Conta antiga', valor: 50, situacao: 'pago', pagoEm: '2026-10-01', vencimento: '2026-10-01' }, criado: velho, editado: velho, tags: [], hist: [] });
+    window.__fake.remote('novo1', { tipo: 'texto', dados: { titulo: '', html: 'Nota recente' }, criado: Date.now(), editado: Date.now(), tags: [], hist: [] }); });
+  await expect(page.locator('#feed .card')).toHaveCount(1);
+  await expect(page.locator('[data-antigos="1"]')).toContainText('1 item concluído');
+  await page.locator('[data-antigos="1"]').tap();
+  await expect(page.locator('#feed .card')).toHaveCount(2);
+  expect(erros).toEqual([]);
+});
+
+test('lembrar, duplicar lista e atrasar cronograma pelo menu', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Feira:\n- arroz\n- feijão');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) .litem').first().tap();
+  await page.waitForTimeout(500);
+  await segurar(page, page.locator('#feed .card:not(.compact) .chead').first());
+  await page.locator('#ctxmenu [data-ctx="lemb"]').tap();
+  await page.locator('.sheet [data-lemok]').nth(1).tap();
+  await expect(page.locator('#feed .lemchip')).toBeVisible();
+  await segurar(page, page.locator('#feed .card:not(.compact) .chead').first());
+  await page.locator('#ctxmenu [data-ctx="dup"]').tap();
+  await expect(page.locator('#feed .card')).toHaveCount(2);
+  await expect(page.locator('#feed .card').last()).toContainText('0 de 2');
+  const h = await page.evaluate(() => { const d = new Date(Date.now() + 2 * 3600e3); return String(d.getHours()).padStart(2, '0'); });
+  await anotar(page, 'Passeio hoje\n' + h + 'h saída\n' + (Number(h) + 1) + 'h chegada');
+  await esperarAnimacoes(page);
+  await segurar(page, page.locator('#feed .card.compact', { hasText: 'Passeio' }).locator('.cexp'));
+  await page.locator('#ctxmenu [data-ctx="atrasar"]').tap();
+  await page.locator('[data-atrok="30"]').tap();
+  await page.locator('#feed .card.compact', { hasText: 'Passeio' }).tap();
+  await expect(page.locator('#feed .card:not(.compact) .crono')).toContainText(h + ':30');
+  expect(erros).toEqual([]);
+});
+
+test('arquivo .json compartilhado é importado e atalhos abrem a tela certa', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.evaluate(async () => { const j = JSON.stringify({ app: 'minhas-notas', itens: [{ id: 'imp1', tipo: 'texto', dados: { titulo: 'Importada', html: 'ok' }, criado: Date.now(), editado: Date.now(), tags: [], hist: [] }] });
+    await window.__notasHooks.ingestShare({ texts: [], files: [new File([j], 'evento.json', { type: 'application/json' })] }); });
+  await expect(page.locator('#feed .card')).toContainText('Importada');
+  await page.evaluate(() => window.__notasHooks.atalho('calendario'));
+  await expect(page.locator('#calgrid')).toBeVisible();
+  expect(erros).toEqual([]);
+});
