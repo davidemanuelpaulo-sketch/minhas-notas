@@ -14,3 +14,21 @@ test('computador: clique expande, botão direito abre o menu, calendário com li
   await expect(page.locator('.calrow')).toHaveCount(6);
   expect(erros).toEqual([]);
 });
+
+test('computador: calendário em janela flutuante, com expandir, recolher e fechar', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'reunião de pais hoje 23h');
+  await page.locator('#side [data-sview="cal"]').click();
+  await page.locator('[data-pip]').click();
+  const pip = () => page.evaluate(() => { const w = documentPictureInPicture.window; return w ? w.document.getElementById('pipview').innerText : null; });
+  await expect.poll(pip).toContain('Reunião de pais');
+  expect(await pip()).toMatch(/Dezembro|Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro/);
+  await page.evaluate(() => documentPictureInPicture.window.document.querySelector('[data-pmodo]').click());
+  await expect.poll(async () => page.evaluate(() => !!documentPictureInPicture.window.document.querySelector('.pipgrid'))).toBe(false);
+  await page.evaluate(() => documentPictureInPicture.window.document.querySelector('[data-pmodo]').click());
+  await expect.poll(async () => page.evaluate(() => !!documentPictureInPicture.window.document.querySelector('.pipgrid'))).toBe(true);
+  await page.evaluate(() => documentPictureInPicture.window.document.querySelector('[data-pm="1"]').click());
+  await page.evaluate(() => documentPictureInPicture.window.document.querySelector('[data-pclose]').click());
+  await expect.poll(async () => page.evaluate(() => !!documentPictureInPicture.window)).toBe(false);
+  expect(erros).toEqual([]);
+});

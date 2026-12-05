@@ -281,3 +281,37 @@ test('editor: término antes do início não é salvo', async ({ page }) => {
   await expect(page.locator('#feed .card').last()).toContainText('19:00–21:00');
   expect(erros).toEqual([]);
 });
+
+test('lista: criar subitem logo abaixo e Enter cria item abaixo', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Feira:\n- arroz\n- feijão\n- café');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  await page.waitForTimeout(400);
+  await page.locator('[data-lsub="0"]').tap();
+  await expect(page.locator('[data-lt="1"]')).toBeFocused();
+  await page.keyboard.type('integral');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-lt="2"]')).toBeFocused();
+  await page.keyboard.type('parboilizado');
+  const valores = await page.locator('.sheet [data-lt]').evaluateAll(els => els.map(e => e.value));
+  expect(valores).toEqual(['arroz', 'integral', 'parboilizado', 'feijão', 'café']);
+  await expect(page.locator('.erow.sub')).toHaveCount(2);
+  expect(erros).toEqual([]);
+});
+
+test('lista: apagar item vazio volta para o de cima', async ({ page }) => {
+  const erros = await abrir(page);
+  await anotar(page, 'Feira:\n- arroz\n- feijão');
+  await esperarAnimacoes(page);
+  await page.locator('#feed .card.compact').first().tap();
+  await page.locator('#feed .card:not(.compact) [data-f="titulo"]').tap();
+  await page.waitForTimeout(400);
+  await page.locator('[data-lt="1"]').focus(); await page.keyboard.press('End'); await page.keyboard.press('Enter');
+  await expect(page.locator('[data-lt="2"]')).toBeFocused();
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('.sheet [data-lt]')).toHaveCount(2);
+  await expect(page.locator('[data-lt="1"]')).toBeFocused();
+  expect(erros).toEqual([]);
+});

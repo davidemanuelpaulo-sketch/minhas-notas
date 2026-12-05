@@ -640,3 +640,27 @@ main.feed .sep{box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(-8px -100v
 /* início e término lado a lado */
 .par{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
 .par input{min-width:0}
+/* janela flutuante do calendário (computador) */
+body.pipdoc{margin:0;background:var(--ground);color:var(--ink);font-family:var(--f-sans,Inter,system-ui,sans-serif)}
+.pipview{position:fixed;inset:0;overflow:auto;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.piphead{display:flex;align-items:center;gap:4px;font-size:15px;min-height:34px;user-select:none;cursor:default}
+.piphead b{font-weight:700}
+.pbtn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;flex:0 0 auto}
+.pbtn.txt{width:auto;padding:0 8px;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line2)}
+.pbtn:hover,.pbtn:focus-visible{background:var(--soft)}
+.pipgrid .cday{height:40px;padding-top:3px;gap:2px}
+.pipgrid .cnum{width:26px;height:26px;font-size:13.5px}
+.pipdia{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.pipdia h3{margin:0;font-size:14px}
+.pipdia h3::first-letter{text-transform:uppercase}
+.pipdia h3 em{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:99px;background:var(--tempo);color:var(--surface);margin-left:4px;vertical-align:2px}
+.pipview .relogio{--lh:22px;padding:6px 8px;gap:4px}
+.pipview .rtexto{font-size:12.5px;margin:0}
+.piplist{display:flex;flex-direction:column;gap:2px}
+.piprow{display:flex;align-items:baseline;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.piprow:hover,.piprow:focus-visible{background:var(--soft)}
+.piprow i{width:7px;height:7px;border-radius:99px;background:var(--tempo);flex:0 0 auto;align-self:center}
+.piprow.k-apagar i{background:var(--pagar)} .piprow.k-pago i{background:var(--muted)} .piprow.k-prev i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.piprow b{font-variant-numeric:tabular-nums;min-width:38px;font-weight:600}
+.piprow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.piprow small{color:var(--muted)}
