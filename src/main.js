@@ -11,7 +11,7 @@ const configured = /^https:\/\/.+\.supabase\.co\/?$/.test(SUPABASE_URL) && SUPAB
 function authEls() {
   const $ = id => document.getElementById(id);
   return { box: $('auth'), form: $('authForm'), email: $('authEmail'), pass: $('authPass'), go: $('authGo'), toggle: $('authToggle'),
-    forgot: $('authForgot'), err: $('authErr'), info: $('authMsg'), emailBox: $('authEmailBox'), passBox: $('authPassBox'), passLbl: $('authPassLbl') };
+    forgot: $('authForgot'), priv: $('authPriv'), err: $('authErr'), info: $('authMsg'), emailBox: $('authEmailBox'), passBox: $('authPassBox'), passLbl: $('authPassLbl') };
 }
 const MSG_LOGIN = 'Entre com a sua conta para ver suas notas em qualquer aparelho.';
 
@@ -25,6 +25,7 @@ function showLogin(sb, aviso) {
       E.go.textContent = m === 'signup' ? 'Criar conta' : m === 'reset' ? 'Enviar link' : 'Entrar';
       E.toggle.textContent = m === 'login' ? 'Criar conta' : 'Voltar para entrar';
       E.forgot.hidden = m !== 'login';
+      if (E.priv) E.priv.hidden = m !== 'signup';
       E.pass.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
       E.info.textContent = m === 'signup' ? 'Crie sua conta com um e-mail e uma senha de pelo menos 6 caracteres.'
         : m === 'reset' ? 'Digite o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.' : MSG_LOGIN;

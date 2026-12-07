@@ -783,3 +783,17 @@ svg[stroke-width="2"]{stroke-width:1.85}
 .lsite b{color:var(--ink);font-weight:600}
 .lsite span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-salvcont]{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
+/* boas-vindas e sugestões */
+.bv{display:flex;flex-direction:column;gap:12px}
+.bv h2{margin:4px 0 0;font-size:20px}
+.bv p{margin:0;line-height:1.5}
+.bvtop{display:flex;align-items:center;min-height:28px}
+.bvtop .linkbtn{margin-left:auto}
+.bvdots{display:flex;gap:6px}
+.bvdots i{width:7px;height:7px;border-radius:50%;background:var(--line,#ccc)}
+.bvdots i.on{background:var(--accent);width:18px;border-radius:4px}
+.bvex{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border-radius:12px;background:var(--ground);font-size:14px}
+.bvex b{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.bvnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.authpriv{margin:0;font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:10px;background:rgba(36,71,122,.08);text-align:left}

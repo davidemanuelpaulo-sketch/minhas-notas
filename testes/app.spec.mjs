@@ -401,3 +401,55 @@ test('link com ícone do site, local com Maps e contato com salvar', async ({ pa
   await expect(page.locator('#toastbar')).toContainText('Cartão de contato');
   expect(erros).toEqual([]);
 });
+
+test('boas-vindas no primeiro uso, só uma vez', async ({ page }) => {
+  const erros = [];
+  page.on('pageerror', e => erros.push(String(e)));
+  await page.goto('/testes/index.html?bv');
+  await expect(page.locator('#layer .bv')).toBeVisible();
+  await expect(page.locator('#layer .bv h2')).toHaveText('Anote como numa conversa');
+  for (let i = 0; i < 3; i++) await page.locator('#layer .bvnav .btn.dark').tap();
+  await expect(page.locator('#layer .bv h2')).toHaveText('Antes de começar');
+  await page.locator('#layer [data-bv="fim"]').tap();
+  await expect(page.locator('#layer .bv')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#msg')).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.locator('#layer .bv')).toHaveCount(0);
+  expect(erros).toEqual([]);
+});
+
+test('detecção entende jeitos variados de escrever', async ({ page }) => {
+  const erros = await abrir(page);
+  const r = await page.evaluate(() => {
+    const d = window.__notas.detectar; const o = {};
+    const f = { tarde: 'reunião às 3 da tarde', meia: 'aula às 7 e meia', hs: 'reunião 14hs', mes: 'aniversário da Maria 20 de dezembro',
+      daqui: 'daqui a 3 dias prova', luz: 'aluguel 800 dia 5', pix: 'pix de 30 pro João', lista: 'comprar: arroz, feijão, leite',
+      kg: 'comprar 2 kg de arroz', prot: 'protocolo 12345678 do INSS', tel: 'João 83999991234', noite: 'culto às 7 da noite', meiodia: 'almoço ao meio-dia' };
+    for (const k in f) o[k] = d(f[k]); return o;
+  });
+  expect(r.tarde.dados.hora).toBe('15:00'); expect(r.tarde.dados.titulo).toBe('Reunião');
+  expect(r.meia.dados.hora).toBe('07:30');
+  expect(r.hs.dados.hora).toBe('14:00');
+  expect(r.mes.dados.data.slice(5)).toBe('12-20'); expect(r.mes.dados.titulo).toBe('Aniversário da Maria');
+  expect(r.daqui.tipo).toBe('agenda');
+  expect(r.luz.tipo).toBe('despesa'); expect(r.luz.dados.valor).toBe(800);
+  expect(r.pix.dados.para).toBe('João');
+  expect(r.lista.tipo).toBe('lista'); expect(r.lista.dados.itens.length).toBe(3);
+  expect(r.kg).toBeNull(); expect(r.prot).toBeNull();
+  expect(r.tel.tipo).toBe('contato');
+  expect(r.noite.dados.hora).toBe('19:00'); expect(r.meiodia.dados.hora).toBe('12:00');
+  expect(erros).toEqual([]);
+});
+
+test('enviar sugestão pelo menu', async ({ page }) => {
+  const erros = await abrir(page);
+  await page.evaluate(() => { window.__compartilhar = async t => { window.__sug = t; }; });
+  await page.locator('#bMenu').tap();
+  await page.locator('[data-sugestao]').tap();
+  await page.fill('#f_sug', 'O calendário poderia começar na segunda');
+  await page.locator('[data-sugok]').tap();
+  expect(await page.evaluate(() => window.__sug)).toContain('começar na segunda');
+  await expect(page.locator('#layer .sheet')).toHaveCount(0);
+  expect(erros).toEqual([]);
+});

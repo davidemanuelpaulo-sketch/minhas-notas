@@ -207,18 +207,30 @@ function parseData(txt){
     const dd=+m[1], mm=+m[2]; let yy=m[3]?+m[3]:t.getFullYear(); if(yy<100) yy+=2000;
     if(dd>=1&&dd<=31&&mm>=1&&mm<=12){ let d=new Date(yy,mm-1,dd); if(!m[3]&&d<t) d=new Date(yy+1,mm-1,dd); return {iso:isoOf(d), raw:m[0]}; }
   }
+  { const MESES={jan:0,fev:1,mar:2,abr:3,mai:4,jun:5,jul:6,ago:7,set:8,out:9,nov:10,dez:11};
+    if((m=low.match(/\b(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?![a-zà-ÿ])(?:\s+de\s+(\d{4}))?/))){
+      const dd=+m[1], mm=MESES[m[2].slice(0,3).replace('ç','c')]; let yy=m[3]?+m[3]:t.getFullYear();
+      if(dd>=1&&dd<=31){ let d=new Date(yy,mm,dd); if(!m[3]&&d<t) d=new Date(yy+1,mm,dd); return {iso:isoOf(d), raw:m[0]}; } } }
+  if((m=low.match(/\b(?:daqui\s+a|em)\s+(\d{1,2}|um|uma|dois|duas|três|tres)\s+(dias?|semanas?)\b/))){ const nm={um:1,uma:1,dois:2,duas:2,'três':3,tres:3}; const n=(nm[m[1]]||+m[1])*(/semana/.test(m[2])?7:1); const d=new Date(t); d.setDate(d.getDate()+n); return {iso:isoOf(d), raw:m[0]}; }
   if((m=low.match(/\bdia\s+(\d{1,2})\b/))){
     const dd=+m[1]; if(dd>=1&&dd<=31){ let d=new Date(t.getFullYear(),t.getMonth(),dd); if(d<t) d=new Date(t.getFullYear(),t.getMonth()+1,dd); return {iso:isoOf(d), raw:m[0]}; }
   }
   const wds=[['domingo',0],['segunda',1],['terça',2],['terca',2],['quarta',3],['quinta',4],['sexta',5],['sábado',6],['sabado',6]];
-  for(const w of wds){ const re=new RegExp('\\b(?:na |no |nesta |neste |próxima |proxima |próximo |proximo )?'+w[0]+'(?:-feira)?\\b'); if((m=low.match(re))){ const d=new Date(t); let add=(w[1]-d.getDay()+7)%7; if(add===0) add=7; d.setDate(d.getDate()+add); return {iso:isoOf(d), raw:m[0]}; } }
+  for(const w of wds){ const re=new RegExp('\\b(?:na |no |nesta |neste |próxima |proxima |próximo |proximo )?'+w[0]+'(?:-feira)?(?:\\s+que\\s+vem)?\\b'); if((m=low.match(re))){ const d=new Date(t); let add=(w[1]-d.getDay()+7)%7; if(add===0) add=7; d.setDate(d.getDate()+add); return {iso:isoOf(d), raw:m[0]}; } }
   return null;
 }
 function parseHora(txt){
   const low=txt.toLowerCase(); let m;
-  if((m=low.match(/\b(?:às\s+|as\s+)?(\d{1,2}):(\d{2})\b/))){ const h=+m[1], mi=+m[2]; if(h<24&&mi<60) return {hora:pad(h)+':'+pad(mi), raw:m[0]}; }
-  if((m=low.match(/\b(?:às\s+|as\s+)?(\d{1,2})\s?h(?:\s?(\d{2}))?\b/))){ const h=+m[1], mi=m[2]?+m[2]:0; if(h<24&&mi<60) return {hora:pad(h)+':'+pad(mi), raw:m[0]}; }
-  if((m=low.match(/(?:^|\s)às\s+(\d{1,2})\b/))){ const h=+m[1]; if(h<24) return {hora:pad(h)+':00', raw:m[0]}; }
+  const PER='(?:\\s+(?:da|de|à|a)\\s+(manh[ãa]|tarde|noite|madrugada))?';
+  const MIN='(?:\\s+e\\s+(meia|quinze|(\\d{1,2})))?';
+  const fix=(h,mi,per,amb)=>{ if(per){ if(/tarde|noite/.test(per) && h<12) h+=12; else if(/manh|madrug/.test(per) && h===12) h=0; } else if(amb && h>=1 && h<=6) h+=12; return (h<24&&mi<60)?pad(h)+':'+pad(mi):null; };
+  const mins=(a,b,c)=>a==='meia'?30:a==='quinze'?15:c!=null?+c:(b!=null?+b:0);
+  if((m=low.match(/(?:^|\s)(?:ao\s+|à\s+|a\s+|às\s+|as\s+)?meio[\s-]dia(\s+e\s+meia)?(?![a-zà-ÿ])/))) return {hora:m[1]?'12:30':'12:00', raw:m[0]};
+  if((m=low.match(/(?:^|\s)(?:à\s+|a\s+)?meia[\s-]noite(?![a-zà-ÿ])/))) return {hora:'00:00', raw:m[0]};
+  if((m=low.match(new RegExp('\\b(?:às\\s+|as\\s+)?(\\d{1,2}):(\\d{2})\\b'+PER)))){ const h=fix(+m[1],+m[2],m[3],false); if(h) return {hora:h, raw:m[0]}; }
+  if((m=low.match(new RegExp('\\b(?:às\\s+|as\\s+)?(\\d{1,2})\\s?(?:horas?|hrs?|hs|h)(?:\\s?(\\d{2})(?!\\d))?(?![a-zà-ÿ])'+MIN+PER)))){ const h=fix(+m[1], mins(m[3],m[2],m[4]), m[5], false); if(h) return {hora:h, raw:m[0]}; }
+  if((m=low.match(new RegExp('(?:^|\\s)(?:às|as)\\s+(\\d{1,2})(?!\\d|\\/)'+MIN+PER)))){ const h=fix(+m[1], mins(m[2],null,m[3]), m[4], true); if(h) return {hora:h, raw:m[0]}; }
+  if((m=low.match(new RegExp('(?:^|\\s)(\\d{1,2})'+MIN+'\\s+(?:da|de)\\s+(manh[ãa]|tarde|noite|madrugada)')))){ const h=fix(+m[1], mins(m[2],null,m[3]), m[4], false); if(h) return {hora:h, raw:m[0]}; }
   return null;
 }
 function parsePessoa(txt){
@@ -229,7 +241,7 @@ function limpar(txt, raws, extra){
   let s=' '+txt+' ';
   (raws||[]).forEach(r=>{ if(r) s=s.replace(r,' '); });
   if(extra) s=s.replace(extra,' ');
-  s=s.replace(/\s+(no|na|em|de|do|da|às|as|para|pra|pro)\s*$/i,' ').replace(/^\s*(no|na|em|de|às|as)\s+/i,' ');
+  s=s.replace(/\s+(no|na|em|de|do|da|às|as|para|pra|pro|até|ate)\s*$/i,' ').replace(/^\s*(no|na|em|de|às|as)\s+/i,' ');
   s=s.replace(/\s{2,}/g,' ').replace(/\s+([,.;:])/g,'$1').trim().replace(/^[,.;:-]+|[,.;:-]+$/g,'').trim();
   return cap(s);
 }
@@ -362,21 +374,28 @@ function detectar(raw){
     return {tipo:'lista', dados:{titulo:cap(titulo), itens:its, modo}, label:'Lista · '+optLabel('modo',modo), pills:[its.length+' itens', 'Título: '+cap(titulo)]};
   }
   let m;
+  { const lm2=txt.match(/^([^:\n]{1,40}):\s*(.+)$/) || txt.match(/^(comprar|levar|fazer)\s+(.+)$/i);
+    if(lm2 && !/https?:|www\./i.test(txt) && !parseData(txt) && !parseHora(txt) && !/R\$|\d+[.,]\d{2}\b/.test(txt)){
+      const parts=lm2[2].split(/\s*[,;]\s*|\s+e\s+/).map(x=>x.trim().replace(/[.]$/,'')).filter(Boolean);
+      if(parts.length>=3 && parts.every(x=>x.length<=40)){
+        const verboL=/^(comprar|levar|fazer)$/i.test(lm2[1]); const isCompra=/compra|feira|mercado|supermercado|levar/i.test(lm2[1]);
+        const titulo=verboL?(isCompra?'Lista de compras':'Tarefas'):cap(lm2[1].trim()); const modo=isCompra?'compras':'tarefas';
+        return {tipo:'lista', dados:{titulo, itens:parts.map(t=>({t:cap(t), ok:false})), modo}, label:'Lista · '+optLabel('modo',modo), pills:[parts.length+' itens', 'Título: '+titulo]}; } } }
   if((m=txt.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/i))){ const url=safeUrl(m[1]); const titulo=limpar(txt,[m[1]]); return {tipo:'link', dados:{url, titulo}, label:'Link', pills:[url.replace(/^https?:\/\//,'').slice(0,40)]}; }
-  const verbo=low.match(/\b(pagar|pague|devo|devendo|boleto|conta de|fatura|paguei|pago|gastei|comprei|compra de|comprar)\b/);
+  const verbo=low.match(/(?<!\p{L})(pagar|pague|devo|devendo|boleto|conta de|fatura|paguei|pago|gastei|comprei|compra de|comprar|pix|aluguel|condom[íi]nio|mensalidade|parcela|presta[çc][ãa]o|energia|luz|[áa]gua|internet|g[áa]s|iptu|ipva)(?!\p{L})/u);
   let dt=parseData(txt);
   const semData=dt? txt.replace(new RegExp(dt.raw.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&'),'i'),' ') : txt;
   const mm=semData.match(/R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto)\b/i)
-          || (verbo ? semData.match(/(?:^|\s)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?=\s|$|[,.;])/) : null);
+          || (verbo ? semData.match(/(?:^|\s)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?=\s|$|[,.;])(?!\s*(?:kg|g|gramas?|l|litros?|ml|un|unidades?|x|vezes|dias?|horas?|min|minutos|metros?|m|km|anos?|p[áa]ginas?|quest[õo]es|alunos?|pacotes?|caixas?|d[úu]zias?)(?![a-zà-ÿ]))/i) : null);
   if(mm && (verbo || /R\$|reais/i.test(mm[0]))){
     const valor=parseMoney(mm[1]||mm[2]||mm[0]);
     const v=verbo?verbo[1]:'pagar';
-    const pago=/paguei|^pago$|gastei|comprei/.test(v);
+    const pago=/paguei|^pago$|gastei|comprei/.test(v) || (v==='pix' && /\b(fiz|mandei|enviei|fizemos)\b/.test(low));
     const categoria=/comprei|compra de|comprar/.test(v)?'compra':'conta';
     const pes=parsePessoa(semData);
     let desc=limpar(semData,[mm[0], pes&&pes.raw], /\b(pagar|pague|devo|devendo|paguei|pago|gastei|comprei|comprar)\b/i);
     desc=limpar(desc,[], /\s(vence|vencimento|at[ée])\s*$/i);
-    desc=desc.replace(/^(a|o|de|do|da)\s+/i,'');
+    desc=desc.replace(/^(a|o|de|do|da|com|em|no|na|um|uma)\s+/i,'').replace(/^(fiz|mandei|enviei)\s+(um\s+)?/i,'');
     let para=pes?pes.nome:'';
     const lm=semData.match(/(?:^|\s)(?:na|no|em)\s+([A-ZÀ-Ý][a-zà-ÿ]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ý][a-zà-ÿ]+)?)/);
     if(lm && !para){ para=lm[1]; desc=limpar(desc,[lm[0].trim()]); }
@@ -389,8 +408,8 @@ function detectar(raw){
     return {tipo:'despesa', dados, label:'Despesa · '+(pago?'Pago':'A pagar')+(categoria==='compra'?' · Compra':''), pills};
   }
   const em=txt.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/u);
-  const ph=txt.match(/(?:\+?55\s?)?(?:\(?\d{2}\)?[\s-]?)?9?\s?\d{4}[\s-]?\d{4}/);
-  const hasPh=ph && digits(ph[0]).length>=8;
+  const ph=txt.match(/(?<!\d)(?:\+?55\s?)?(?:\(?\d{2}\)?[\s-]?)?9?\s?\d{4}[\s-]?\d{4}(?!\d)/);
+  const hasPh=ph && (digits(ph[0]).length>=10 || (digits(ph[0]).length>=8 && /[\s()-]/.test(ph[0].trim())));
   if(em || hasPh){
     const nome=limpar(txt,[em&&em[0], hasPh&&ph[0]]);
     const pills=[]; if(hasPh) pills.push('Tel.: '+ph[0].trim()); if(em) pills.push('E-mail: '+em[0]); if(nome) pills.push('Nome: '+nome);
@@ -461,7 +480,7 @@ async function initStore(){
       const timer=setTimeout(()=>{ if(!S.loaded) setBanner('Ainda carregando suas notas… a conexão pode estar lenta.'); }, 10000);
       S.col.onSnapshot(snap=>{
         const map=new Map(); snap.docs.forEach(d=>{ const v=d.data(); if(!v) return; if(d.id===CFG){ S.tags=Array.isArray(v.tags)?clone(v.tags):[]; return; } map.set(d.id, Object.assign({id:d.id}, clone(v))); });
-        S.items=map; if(!snap.metadata.fromCache){ S.loaded=true; clearTimeout(timer); setBanner(''); runMigrations(); runRecurrence(); purgeTrash(); }
+        S.items=map; if(!snap.metadata.fromCache){ S.loaded=true; clearTimeout(timer); setBanner(''); runMigrations(); runRecurrence(); purgeTrash(); setTimeout(boasVindas, 700); }
         scheduleRender(true);
       }, ()=>{ clearTimeout(timer); S.loaded=true; setBanner('Não foi possível ler suas notas salvas agora. Recarregue a página mais tarde.'); scheduleRender(); });
     }catch(e){ S.mode='local'; }
@@ -469,7 +488,7 @@ async function initStore(){
     try{ S.downloads=await window.claude.use('downloads'); }catch(e){}
   }
   if(S.mode!=='db'){
-    S.mode='local'; loadLocal(); try{ S.tags=JSON.parse(localStorage.getItem(TKEY)||'[]'); }catch(e){ S.tags=[]; } S.loaded=true; runMigrations(); runRecurrence(); purgeTrash();
+    S.mode='local'; loadLocal(); try{ S.tags=JSON.parse(localStorage.getItem(TKEY)||'[]'); }catch(e){ S.tags=[]; } S.loaded=true; runMigrations(); runRecurrence(); purgeTrash(); setTimeout(boasVindas, 700);
     setBanner('Modo local: as notas ficam só neste aparelho. Configure o Supabase para sincronizar e guardar na nuvem.');
     scheduleRender(true);
   }
@@ -859,7 +878,7 @@ async function upload(f, quiet){
 const layer=document.getElementById('layer');
 let lastFocus=null;
 function openSheet(html, label, keepFocus){ if(!layer.innerHTML) lastFocus=document.activeElement; const prevScroll=layer.querySelector('.sheet')?layer.querySelector('.sheet').scrollTop:0; layer.innerHTML='<div class="overlay" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(label)+'">'+html+'</div></div>'; const sh=layer.querySelector('.sheet'); if(keepFocus){ sh.scrollTop=prevScroll; } else { const f=sh.querySelector('input,textarea,select,button'); if(f) f.focus(); } }
-function closeSheet(){ if(edit && !savedEdit && !edit.descartar && layer.querySelector('.sheet')){ clearTimeout(autoT); try{ salvarAgora(true); }catch(err){ console.error(err); } } layer.innerHTML=''; edit=null; if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
+function closeSheet(){ if(layer.querySelector('.bv')){ try{ localStorage.setItem('anota-boasvindas','1'); }catch(e){} } if(edit && !savedEdit && !edit.descartar && layer.querySelector('.sheet')){ clearTimeout(autoT); try{ salvarAgora(true); }catch(err){ console.error(err); } } layer.innerHTML=''; edit=null; if(lastFocus&&lastFocus.focus) try{lastFocus.focus();}catch(e){} }
 layer.addEventListener('click', e=>{ if(e.target.dataset && e.target.dataset.close){ if(savedEdit){ leaveTagManager(); return; } tagForm=null; closeSheet(); } });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && layer.innerHTML && !viewer){ if(savedEdit){ leaveTagManager(); return; } tagForm=null; closeSheet(); } });
 function sheetHead(title){ return '<div class="row"><h2>'+esc(title)+'</h2><button type="button" class="iconbtn" data-x="1" aria-label="Fechar" style="margin-left:auto">'+svg('x',18)+'</button></div>'; }
@@ -1308,6 +1327,9 @@ layer.addEventListener('click', ev=>{
   if(ds.purgeall){ trashed().forEach(i=>remove(i.id)); toast('Lixeira esvaziada.'); openTrash(true); return; }
   if(ds.aparencia){ openAparencia(); return; }
   if(ds.ajuda){ openAjuda(); return; }
+  if(ds.sugestao){ openSugestao(); return; }
+  if(ds.sugok){ enviarSugestao(); return; }
+  if(ds.bv){ if(ds.bv==='fim'){ fimBoasVindas(); return; } BV.passo=+ds.bv; pintaBoasVindas(); return; }
   if(ds.trocasenha){ openTrocaSenha(); return; }
   if(ds.tema){ UI.tema=ds.tema; savePref(); applyTheme(); openAparencia(true); scheduleRender(); return; }
   if(ds.exib){ UI.exib=ds.exib; savePref(); UI.open.clear(); openAparencia(true); scheduleRender(); return; }
@@ -1441,6 +1463,40 @@ function openAjuda(){
   h+=sec('Aparência e backup','<p>Em <b>Menu › Aparência</b>: modo escuro, Conversa ou Linha do tempo e cor de destaque.</p><p>Suas notas ficam na nuvem e aparecem em qualquer aparelho em que você entrar com a sua conta. O backup em arquivo (Menu › Seus dados) guarda textos e dados; imagens, áudios e documentos continuam na nuvem.</p>');
   h+=sec('No celular Android','<p>Avisos de compromissos e vencimentos chegam como notificação, com botões como “Marcar como pago”. Para guardar algo de outro app, use o menu <b>Compartilhar</b> e escolha o Anota.</p>');
   openSheet(h,'Como usar');
+}
+/* ---------- boas-vindas (primeiro uso) ---------- */
+const BVKEY='anota-boasvindas', BV={passo:0};
+function boasVindas(){ try{ if(localStorage.getItem(BVKEY)) return; }catch(e){ return; } if(sorted().length || layer.innerHTML) return; BV.passo=0; pintaBoasVindas(); }
+function fimBoasVindas(){ try{ localStorage.setItem(BVKEY,'1'); }catch(e){} closeSheet(); setTimeout(()=>{ try{ msg.focus(); }catch(e){} },200); }
+function pintaBoasVindas(){
+  const mouse=window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const ex=(t,tipo)=>'<div class="bvex"><span>'+esc(t)+'</span><b>'+tipo+'</b></div>';
+  const P2=[
+    ['Anote como numa conversa','<p>Escreva do seu jeito e envie. O Anota percebe quando é um compromisso, uma conta, uma lista ou um contato e monta o card certo.</p>'+ex('reunião sexta às 3 da tarde','Agenda')+ex('conta de luz 180 dia 10','Conta')+ex('comprar: arroz, feijão, leite','Lista')+'<p>Antes de guardar, ele mostra o que entendeu. Se não for isso, envie como texto.</p>'],
+    [mouse?'Clique, e botão direito':'Toque e segure', mouse?'<p><b>Clique</b> num card para abrir e numa informação para mudá-la. O <b>botão direito</b> abre as outras opções: fixar, lembrar, duplicar, apagar.</p>':'<p><b>Toque</b> num card para abrir e numa informação para mudá-la. <b>Segure</b> o card para as outras opções: fixar, lembrar, duplicar, apagar.</p>'+'<p>Tudo é salvo sozinho. Errou? Use Desfazer no editor ou recupere da Lixeira.</p>'],
+    ['Calendário e Resumo','<p>As abas no alto mostram seus compromissos no <b>Calendário</b> e o mês no <b>Resumo</b>: contas, gastos e tarefas pendentes.</p><p>No Android, os avisos chegam como notificação.</p>'],
+    ['Antes de começar','<p>O Anota está em teste e pode ter falhas. Não guarde senhas, dados bancários nem informações sigilosas.</p><p>Achou um problema ou teve uma ideia? Use <b>Menu › Enviar sugestão ou problema</b>. Em <b>Menu › Como usar</b> você revê estas dicas.</p>']
+  ];
+  const k=Math.max(0,Math.min(P2.length-1,BV.passo)); const ult=k===P2.length-1;
+  let h='<div class="bv"><div class="bvtop"><span class="bvdots">'+P2.map((_,i)=>'<i'+(i===k?' class="on"':'')+'></i>').join('')+'</span>'+(ult?'':'<button type="button" class="linkbtn" data-bv="fim">Pular</button>')+'</div><h2>'+P2[k][0]+'</h2>'+P2[k][1]+'<div class="bvnav">'+(k?'<button type="button" class="btn" data-bv="'+(k-1)+'">Voltar</button>':'<span></span>')+'<button type="button" class="btn dark" data-bv="'+(ult?'fim':k+1)+'">'+(ult?'Começar':'Próximo')+'</button></div></div>';
+  openSheet(h,'Boas-vindas', true); const nb=layer.querySelector('.bvnav .btn.dark'); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){}
+}
+/* ---------- sugestões ---------- */
+function openSugestao(){
+  let h=sheetHead('Enviar sugestão ou problema');
+  h+='<p class="muted" style="margin:0;line-height:1.45">Conte o que aconteceu ou o que você gostaria que o app fizesse. Se for um erro, diga o que você estava fazendo na hora.</p><div class="field"><label for="f_sug">Sua mensagem</label><textarea id="f_sug" rows="5" placeholder="Ex.: ao salvar uma conta com data, ela apareceu no dia errado."></textarea></div><button type="button" class="btn dark" data-sugok="1">Enviar</button><p class="muted" style="margin:0;font-size:12.5px">Abre o compartilhamento do aparelho. Escolha o WhatsApp e envie para quem passou o app para você.</p>';
+  openSheet(h,'Enviar sugestão'); setTimeout(()=>{ const f=document.getElementById('f_sug'); if(f) f.focus(); },60);
+}
+async function enviarSugestao(){
+  const f=document.getElementById('f_sug'); const t=(f&&f.value||'').trim(); if(!t){ toast('Escreva a mensagem primeiro.'); return; }
+  const nat=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
+  const txt='*Sugestão para o Anota*\n'+t+'\n\n('+(nat?'app Android':'versão web')+', '+new Date().toLocaleDateString('pt-BR')+')';
+  try{
+    if(window.__compartilhar){ await window.__compartilhar(txt); closeSheet(); return; }
+    if(navigator.share){ await navigator.share({text:txt}); closeSheet(); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(txt); }catch(e){}
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener'); closeSheet(); toast('Mensagem copiada. Escolha o contato no WhatsApp.');
 }
 function openTrocaSenha(){
   let h=sheetHead('Trocar senha');
@@ -1925,7 +1981,7 @@ function openMenu(){
   h+=bloco('Aparência', '<div class="mgrupo">'+linha('data-aparencia="1"','texto','Aparência', (UI.tema==='auto'?'Automático':UI.tema==='escuro'?'Escuro':'Claro')+' · '+(UI.layout==='linha'?'Linha do tempo':'Conversa'))+'</div>');
   h+=bloco('Organizar', '<div class="mgrupo">'+linha('data-tagmgr2="1"','tag','Marcadores', String(S.tags.length))+linha('data-lixeira="1"','trash','Lixeira', String(trashed().length))+'</div>');
   h+=bloco('Seus dados', '<div class="mgrupo">'+linha('data-exp="1"','download','Exportar backup', '.json')+'<label class="mlinha" for="fImport"><span class="mic">'+svg('repeat',17)+'</span><span class="mtx">Importar backup</span><span class="mseta">'+svg('back',14)+'</span></label></div><input type="file" id="fImport" class="sr" accept="application/json,.json"><div id="bkArea"></div>');
-  h+=bloco('Ajuda', '<div class="mgrupo">'+linha('data-ajuda="1"','texto','Como usar')+'</div>');
+  h+=bloco('Ajuda', '<div class="mgrupo">'+linha('data-ajuda="1"','texto','Como usar')+linha('data-sugestao="1"','bulb','Enviar sugestão ou problema')+'</div>');
   openSheet(h,'Menu');
 }
 async function exportBackup(){

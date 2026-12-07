@@ -4,6 +4,7 @@ import { makeCloud } from '/src/cloud.js';
 import { setupNative } from '/src/native.js';
 import { fakeSb } from '/testes/fake.js';
 setupNative();
+if (!/bv/.test(location.search)) localStorage.setItem('anota-boasvindas', '1');
 window.claude = makeCloud(fakeSb(), {id:'u1', email:'david@exemplo.com'}, async ({filename,data})=>{ window.__saved={filename,data}; });
 window.__account={email:'david@exemplo.com', signOut(){}};
 window.__recorder = { available: true, _p: false,

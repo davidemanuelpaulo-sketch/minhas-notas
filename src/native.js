@@ -176,6 +176,7 @@ export async function saveFile({ filename, data }) {
 /* ---------- salvar contato no Android (abre a tela de novo contato preenchida) ---------- */
 if (isNative && Capacitor.getPlatform() === 'android') {
   const Contatos = registerPlugin('Contatos');
+  window.__compartilhar = text => Share.share({ text, dialogTitle: 'Enviar sugestão' });
   window.__contatos = { disponivel: true, adicionar: dados => Contatos.adicionar(dados) };
 }
 
